@@ -2,7 +2,7 @@
 
 [中文](ENGINE_AUDIT.zh.md) | [English](ENGINE_AUDIT.en.md) | [Русский](ENGINE_AUDIT.ru.md) | [日本語](ENGINE_AUDIT.ja.md)
 
-[User guide](README.en.md) · [DLL interface](SDK.en.md)
+[Usage guide](README.en.md) · [DLL development guide](SDK.en.md) · [Documentation index](../docs/README.en.md)
 
 ## Scope
 

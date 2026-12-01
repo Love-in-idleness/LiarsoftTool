@@ -1,31 +1,63 @@
-# TSC 検査インターフェース
+# TSC 検査・ドキュメント API
 
 [中文](TSC_DIAGNOSTICS.zh.md) | [English](TSC_DIAGNOSTICS.en.md) | [Русский](TSC_DIAGNOSTICS.ru.md) | [日本語](TSC_DIAGNOSTICS.ja.md)
 
-[文書一覧](README.ja.md)
+[ドキュメント一覧へ戻る](README.ja.md) · [TSC 命令リファレンス](GSC_OPCODE_REFERENCE.ja.md)
 
-エディター・ツール開発者向けです。利用者向けのコマンドと引数は `liarsofttool -h` にあります。
+エディターや周辺ツール開発者向けに、内蔵コンパイラと同一の構文・文字コード検査および構造解析インターフェースを定義します。外部ツール側で独自の TSC パーサーやコンパイラを再実装しないでください。一般利用の CLI オプションは `liarsofttool -h` を参照してください。
 
-`--check-tsc` は共通コンパイラーをメモリー内で実行し、GSC を書きません。複数入力に対応し、現在は失敗ファイルごとに最初のエラーを報告します。成功時は 0、エラー時は 1 を返します。`-e` で出力文字コードを指定してください（`auto` は使えません）。出力先、変換、更新確認のオプションとは併用できません。
+## 構文・文字コード検査（`--check-tsc`）
 
-`--diagnostics=json` は標準出力へ次の形式で返します。
+`--check-tsc` は内蔵 TSC コンパイラをメモリ上で実行し、`.gsc` を書き出さずに検証します。
+
+- 複数ファイルを指定でき、現在はファイルごとに最初のエラーを報告します。
+- `-e` で対象文字コードを明示指定する必要があり（`auto` 不可）、出力パス・通常変換・更新確認オプションと併用できません。
+- **終了コード**：すべて正常なら `0`、診断エラーまたは引数エラー時は `1`。引数エラーは標準エラーへ出力され、JSON 出力は保証されません。
+
+### JSON 診断形式（`--diagnostics=json`）
+
+診断結果を標準出力へ書き出します（エラーがない場合 `diagnostics` は空配列）。
 
 ```json
 {"diagnostics":[{"file":"scene.tsc","severity":"error","message":"line 3: unknown command: missing","line":3,"column":null}]}
 ```
 
-正常な入力は空の `diagnostics` 配列です。行番号は 1 始まりで、ファイル全体のエラーや位置不明の場合は `null` を使います。正確な列は返さず、`column` は `null` です。エディターは行全体を指してください。不正な CLI 引数は標準エラーと終了コード 1 で報告し、呼び出し自体のエラーには JSON を保証しません。
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `file` | `string` | 入力ファイルパス |
+| `severity` | `string` | 重大度（例：`"error"`） |
+| `message` | `string` | 完全な診断メッセージ |
+| `line` | `number \| null` | 1 始まりの行番号。ファイル全体のエラーや位置不明時は `null` |
+| `column` | `null` | 正確な列番号は現在未報告のため、エディターは行全体を強調表示してください |
 
-C++ からは `include/gsc_decompiler.h` の `checkTsc(text, encoding)` を使います。検査とコンパイルは文法、オペランド配置、文字コード規則を共有します。エディター側に別のコンパイラーを実装しないでください。
+### C++ API
 
-## グラフ編集用の文書インターフェース
+[include/gsc_decompiler.h](../include/gsc_decompiler.h) の `liarsoft::checkTsc(text, encoding)` を呼び出します。戻り値は `std::vector<TscDiagnostic>`（`line == 0` はファイル全体の診断）です。
 
-`--inspect-tsc` はファイル一つ、または `-` で UTF-8 の標準入力を受け取り、JSON を返します。
-コンパイラーの構文検査を共有し、出力文字コードの制限や GSC の書き込みはありません。終了コードは 0/1 です。
-`version: 1` は `byteFormat`、`schema`、`lines`、`diagnostics` を含みます。
-各行は `kind`、`line`、`start`、`end`、`opcode`、`tokens` を持ち、トークンは復号後の `value`、
-`quoted`、`role` とソース範囲を持ちます。範囲はゼロ始まり・半開区間の UTF-8 バイト位置で引用符を含み、
-UTF-16 の列番号ではありません。行範囲には元の改行を含みます。エラー時は部分的な結果となるため、
-原文を保持し、グラフからの変更を無効にしてください。役割は命令、ラベル、参照、文字列、式、数値です。
-意味が未確認でも既知のレイアウトは opcode を保持します。C++ API は `inspectTsc(text)` です。
-旧ツールには更新を案内し、別のパーサーで代用しないでください。
+## ビジュアルエディター向け解析 API（`--inspect-tsc`）
+
+`--inspect-tsc` は単一ファイルパス、または標準入力から UTF-8 テキストを読む `-` を受け取り、常に JSON（プロトコル `version: 1`）を出力します。
+
+- コンパイラの構文検査を流用し、対象文字コードの制約を課さず `.gsc` も出力しません。
+- **終了コード**：成功時 `0`、エラー時 `1`。
+- 構文エラー時は一部の行レコードのみ返る場合があるため、呼び出し側は原文を保持しビジュアル編集を無効にしてください。
+- 旧バージョンの LiarsoftTool は本プロトコルを持たないため、エディターは独自解析へフォールバックせずアップデートを案内してください。
+
+### レスポンス構造
+
+| 階層 | フィールド | 説明 |
+| --- | --- | --- |
+| ルート | `version` | プロトコルバージョン（`1`） |
+| ルート | `byteFormat`, `schema` | 検出されたコンテナ形式と命令スキーマ |
+| ルート | `lines` | ソース順に並んだ解析済み行配列 |
+| ルート | `diagnostics` | 構文診断配列 |
+| 行（`lines[]`） | `kind`, `line`, `start`, `end`, `opcode`, `tokens` | 行範囲は元の改行を含む。レイアウト既知・意味不明の命令も `opcode` を保持 |
+| トークン（`tokens[]`） | `value`, `quoted`, `role`, `start`, `end` | `value` はデコード済み。`role` は命令・ラベル・ジャンプ先参照・文字列・式・数値を区別 |
+
+### オフセット規約
+
+すべての `start` / `end` は **0 始まり・半開区間の UTF-8 バイトオフセット**（引用符を含む）であり、UTF-16 コード単位や列番号ではありません。
+
+### C++ API
+
+[include/gsc_decompiler.h](../include/gsc_decompiler.h) の `liarsoft::inspectTsc(text)` を呼び出します。戻り値は `TscDocument` です。

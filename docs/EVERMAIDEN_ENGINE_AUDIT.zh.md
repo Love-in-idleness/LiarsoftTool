@@ -2,16 +2,12 @@
 
 [中文](EVERMAIDEN_ENGINE_AUDIT.zh.md) | [English](EVERMAIDEN_ENGINE_AUDIT.en.md) | [Русский](EVERMAIDEN_ENGINE_AUDIT.ru.md) | [日本語](EVERMAIDEN_ENGINE_AUDIT.ja.md)
 
-本页是文件格式与原程序的开发参考，结论限于标明的样本。EXE 编辑是需明确启用的[实验性功能](EXE_EDITOR.zh.md)，支持范围以编辑器检查结果为准。
+[返回文档目录](README.zh.md) · [主说明](../README.zh.md)
 
-[返回文档目录](README.zh.md)
+> [!NOTE]
+> 本页记录音频格式、字体、禁则与 GSC 加载的静态分析依据，结论仅适用于标明样本。EXE 编辑属需手动启用的[实验性功能](EXE_EDITOR.zh.md)，支持范围以编辑器检查结果为准。
 
-音频格式、字体、标点和 GSC 加载的原程序依据。日常操作见 [主说明](../README.zh.md)。
-以下保留样本与静态分析记录，结论只适用于标明的构建。
-
-分析对象是中文补丁中的
-`Evermaiden/startup_CHS.exe`，不是官方日文 EXE。
-结论限定于这个文件及配套资源，不能把中文补丁行为推广到全部官方程序。
+本节前半部分分析中文补丁 `Evermaiden/startup_CHS.exe`（非官方日文 EXE），结论不可直接推广到全部官方程序：
 
 - PE32 / x86，文件大小 1,016,832 字节，映像基址 `0x400000`。
 - SHA-256：`2dd8004933ae3943485f825c4b88ccea53301e0f68f331a1440a17aeb6106ee5`。

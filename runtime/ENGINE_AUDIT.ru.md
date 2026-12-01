@@ -2,7 +2,7 @@
 
 [中文](ENGINE_AUDIT.zh.md) | [English](ENGINE_AUDIT.en.md) | [Русский](ENGINE_AUDIT.ru.md) | [日本語](ENGINE_AUDIT.ja.md)
 
-[Руководство](README.ru.md) · [Интерфейс DLL](SDK.ru.md)
+[Руководство пользователя](README.ru.md) · [Разработка DLL](SDK.ru.md) · [Каталог документации](../docs/README.ru.md)
 
 ## Область применения
 

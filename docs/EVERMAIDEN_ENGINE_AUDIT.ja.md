@@ -2,23 +2,26 @@
 
 [中文](EVERMAIDEN_ENGINE_AUDIT.zh.md) | [English](EVERMAIDEN_ENGINE_AUDIT.en.md) | [Русский](EVERMAIDEN_ENGINE_AUDIT.ru.md) | [日本語](EVERMAIDEN_ENGINE_AUDIT.ja.md)
 
-形式と特定の原プログラムに関する開発資料です。EXE 編集は明示的に有効にする[実験的機能](EXE_EDITOR.ja.md)です。対応する操作はエディターの解析結果で確認してください。
+[ドキュメント一覧へ戻る](README.ja.md) · [メイン README](../README.ja.md)
 
-[文書一覧](README.ja.md) · [利用ガイド](../README.ja.md)
+> [!NOTE]
+> 音声、フォント、禁則、GSC 読み込みに関する静的解析記録です。結論は明記されたビルドに限定されます。EXE 編集は明示的に有効にする[実験的機能](EXE_EDITOR.ja.md)であり、対応操作はエディターの解析結果で確認してください。
 
-音声、字体、句読点、GSC ロードの静的解析記録です。結論は各ビルドに限定します。対象は公式日本語 EXE ではなく、提供された中国語パッチ `Evermaiden/startup_CHS.exe` です。パッチの挙動を公式全体へ一般化しません。
+前半の解析対象は公式日本語 EXE ではなく中国語パッチ `Evermaiden/startup_CHS.exe` であり、パッチの挙動を公式プログラム全体へ一般化できません。
 
 - PE32/x86、1,016,832 bytes、ImageBase `0x400000`。
 - SHA-256: `2dd8004933ae3943485f825c4b88ccea53301e0f68f331a1440a17aeb6106ee5`。
 - アドレスは PE VA。原ゲームの起動・原ディレクトリへの書き込みはせず、一時コピーで変換。
 
-## 1. Vorbis mode 3 WAV の検出漏れ
+## 形式と処理規則
+
+### 1. Vorbis mode 3 WAV の検出漏れ
 
 音声形式の試料は `wav.xfl/2559.wav` です。66-byte のラッパー後に OGG を含みますが、tag は `0x6771` でなく `0x6751` です。[VLC 定義](https://github.com/videolan/vlc/blob/master/include/vlc_codecs.h)では Vorbis mode 3 / mode 3 plus。fmt 長 26、拡張長 8、stereo 44100 Hz、fact 843757、data 長 250668、OggS は offset 66 です。
 
 ヘッダー、ページ、パラメーター検査を保持し、確認済み tag のみ追加しました。書き戻しは参照元の tag と codec 拡張を保持し、OGG から長さ・サンプル数・padding を再計算します。未確認 mode は追加しません。抽出→書き戻し→抽出で同一 OGG、FFmpeg 全デコード後の PCM SHA-256 は `44f63c38a8646a87b4dbc65148c0f3db2bdcc6822d905d7e191a013fcd0ff1ce`。tag 保持と未対応 `0x6750` 拒否をテストしました。
 
-## 2. 最適化された禁則表の検出漏れ
+### 2. 最適化された禁則表の検出漏れ
 
 旧検出は CMP SI, imm16 のみ。二つの表は MOV EAX, imm32 / CMP SI, AX / JE を使い、CP932 の行頭禁則 38・行末禁則 12 文字です。
 
@@ -29,7 +32,7 @@
 
 既知文字列全体、ゼロ拡張定数、比較、JE 構造を照合します。変更するのは文字オペランド 50 箇所のみで、ASCII 接頭部、拡張、命令、分岐を保持します。font charset が GBK でも CP932 表を検査し、部分パッチを完全変換済みと誤認しません。
 
-## 3. フォント引数の交錯
+### 3. フォント引数の交錯
 
 CreateFontA の 10 箇所は `0x86` でしたが、`0x46d738`、`0x46da28`、`0x46e4eb` は `0x80` のままでした。引数 push の間にポインター読み取り・weight 計算が入り、連続パターンでは検出できません。`0x46e4df` が `0x4c8024` から CreateFontA を読み、`0x46e507` が ESI を call します。観測した呼び出し全体を照合し、任意の PUSH 0x80 を置換しません。
 

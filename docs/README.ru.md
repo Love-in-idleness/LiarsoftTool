@@ -1,42 +1,51 @@
-# Документация
+# Каталог документации
 
 [中文](README.zh.md) | [English](README.en.md) | [Русский](README.ru.md) | [日本語](README.ja.md)
 
-## Использование и сборка
+[Вернуться к основному README](../README.ru.md)
 
-- [Редактор EXE (экспериментальный)](EXE_EDITOR.ru.md)
-- [Обзор и работа с программой](../README.ru.md); справка CLI — `liarsofttool -h`.
-- [Сборка и упаковка](BUILDING.ru.md)
-- [Справочник TSC](GSC_OPCODE_REFERENCE.ru.md)
-- [RScript Runtime: использование и сборка](../runtime/README.ru.md)
-- [Лицензии аудиобиблиотек](THIRD_PARTY_AUDIO_LICENSES.md)
+## Руководства пользователя
 
-## Разработка
+| Документ | Содержание |
+| --- | --- |
+| [Обзор проекта и быстрый старт](../README.ru.md) | Возможности, установка, правила кодировок и работа в GUI; параметры CLI — в `liarsofttool -h` |
+| [Справочник команд TSC](GSC_OPCODE_REFERENCE.ru.md) | Команды TSC, соответствие опкодов, семейства команд VM и строки метаданных |
+| [Редактор EXE (экспериментальный)](EXE_EDITOR.ru.md) | Редактирование проверенных наборов символов шрифта PE32/x86, встроенных строк и правил переноса |
+| [RScript Runtime](../runtime/README.ru.md) | Экспериментальный загрузчик Windows, подмена отдельных ресурсов, поддержка UTF-8 и отдельная сборка |
 
-- [План развития](ROADMAP.ru.md)
-- [Интерфейс проверки TSC](TSC_DIAGNOSTICS.ru.md)
-- [API DLL среды исполнения](../runtime/SDK.ru.md)
-- [Основания среды исполнения](../runtime/ENGINE_AUDIT.ru.md)
-- [Правила работы](../AGENTS.ru.md)
+## Сборка, планы и соглашения
 
-Ниже технические справочники. Для обычной работы они не нужны.
-Адреса и выводы относятся только к указанным сборкам.
+| Документ | Содержание |
+| --- | --- |
+| [Сборка и упаковка](BUILDING.ru.md) | Linux, MSYS2 UCRT64, кросс-компиляция, однофайловые сборки Windows и CI |
+| [План развития и экспериментальные ветки](ROADMAP.ru.md) | Текущая область задач, экспериментальные ветки и долгосрочные цели |
+| [Рабочие соглашения](../AGENTS.ru.md) | Границы изменений, правила документации и проверки при разработке |
 
-- [Аудиоконтейнеры](AUDIO_PROCESSING_AUDIT.ru.md)
-- [CannonBall](CANNONBALL_ENGINE_AUDIT.ru.md)
-- [Evermaiden](EVERMAIDEN_ENGINE_AUDIT.ru.md)
-- [Khime / Albatross](KHIME_ALBATROSS_ENGINE_AUDIT.ru.md)
-- [Jeanne / Kagerou](JEANNE_KAGEROU_ENGINE_AUDIT.ru.md)
-- [Пробная версия CNMI](CNMI_TRIAL_ENGINE_AUDIT.ru.md)
-- [RsComp.dll и медиакоманды](RSCOMP_MEDIA_AUDIT.ru.md)
+## Справочник для разработчиков
 
-## Проверки
+| Документ | Содержание |
+| --- | --- |
+| [Интерфейс проверки и анализа TSC](TSC_DIAGNOSTICS.ru.md) | Машиночитаемые протоколы `--check-tsc --diagnostics=json` и `--inspect-tsc`, а также API на C++ |
+| [Разработка DLL для runtime](../runtime/SDK.ru.md) | Экспорты C ABI, структура контекста хоста, жизненный цикл и требования безопасности |
+| [Исследование движка для runtime](../runtime/ENGINE_AUDIT.ru.md) | Двоичные основания для файловых импортов, GDI-глифов, отображения Unicode и моста правил переноса |
 
-```bash
-cmake --build build -j2
-ctest --test-dir build --output-on-failure
-git diff --check
-```
+## Аудит движков и форматов
 
-После изменения GSC/TSC или медиавывода проверьте чтение и генерацию в
-rscript2renpy. Тест преобразования не заменяет проверку оригинальной игрой.
+Документы ниже содержат результаты статического анализа конкретных сборок и образцов. Для обычного использования читать их не требуется; указанные адреса и выводы относятся только к перечисленным сборкам.
+
+| Документ | Область анализа |
+| --- | --- |
+| [Аудит аудиоконтейнеров](AUDIO_PROCESSING_AUDIT.ru.md) | Правила извлечения и упаковки WAV/OGG и анализ пути ACM в CannonBall |
+| [RsComp.dll и медиакоманды](RSCOMP_MEDIA_AUDIT.ru.md) | Компиляция медиакоманд в двух версиях `RsComp.dll` и проверка ознакомительных MP3 |
+| [Аудит движка CannonBall](CANNONBALL_ENGINE_AUDIT.ru.md) | LIM, порядок и границы XFL/LWG, API кодировок Windows и текущие ограничения |
+| [Аудит движка Evermaiden](EVERMAIDEN_ENGINE_AUDIT.ru.md) | Vorbis mode 3 WAV, оптимизированные таблицы переноса, вызовы шрифтов и проверка хвоста GSC |
+| [Аудит движков Khime / Albatross](KHIME_ALBATROSS_ENGINE_AUDIT.ru.md) | Варианты вызовов шрифтов, разбор каналов LIM/WCG, архивы и аудио |
+| [Аудит движков Jeanne / Kagerou](JEANNE_KAGEROU_ENGINE_AUDIT.ru.md) | Варианты `CreateFontA`, XML-экранирование имён слоёв LWG и медиапути |
+| [Аудит пробной версии CNMI](CNMI_TRIAL_ENGINE_AUDIT.ru.md) | Сохранение пустых записей LWG и поле длины области данных LWG |
+
+## Лицензии
+
+- [Основная лицензия GPLv3](../COPYING)
+- [Лицензии аудиозависимостей (Ogg / Vorbis)](THIRD_PARTY_AUDIO_LICENSES.md)
+- [Лицензии uchardet](THIRD_PARTY_UCHARDET_LICENSES.md)
+- [Лицензия HDE32](../third_party/hde32/LICENSE.txt)

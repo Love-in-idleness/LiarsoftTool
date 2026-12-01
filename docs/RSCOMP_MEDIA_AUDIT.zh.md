@@ -2,14 +2,10 @@
 
 [中文](RSCOMP_MEDIA_AUDIT.zh.md) | [English](RSCOMP_MEDIA_AUDIT.en.md) | [Русский](RSCOMP_MEDIA_AUDIT.ru.md) | [日本語](RSCOMP_MEDIA_AUDIT.ja.md)
 
-本页是文件格式与原程序的开发参考，结论限于标明的样本。EXE 编辑是需明确启用的[实验性功能](EXE_EDITOR.zh.md)，支持范围以编辑器检查结果为准。
+[返回文档目录](README.zh.md) · [主说明](../README.zh.md)
 
-[返回文档目录](README.zh.md)
-
-两版编译器的媒体命令布局，以及与媒体解码的区别。日常操作见 [主说明](../README.zh.md)。
-以下保留样本与静态分析记录，结论只适用于标明的构建。
-
-只做哈希、PE 导入/导出、字符串和定点反汇编，未加载或执行 DLL。
+> [!NOTE]
+> 本页记录两版 `RsComp.dll` 媒体命令布局及与媒体编解码区别的静态分析（哈希、PE 导入/导出、字符串与定点反汇编，未加载或执行 DLL），结论仅适用于下列样本。
 
 ## 样本
 

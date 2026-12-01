@@ -2,9 +2,10 @@
 
 [中文](AUDIO_PROCESSING_AUDIT.zh.md) | [English](AUDIO_PROCESSING_AUDIT.en.md) | [Русский](AUDIO_PROCESSING_AUDIT.ru.md) | [日本語](AUDIO_PROCESSING_AUDIT.ja.md)
 
-[文書一覧](README.ja.md)
+[ドキュメント一覧へ戻る](README.ja.md) · [メイン README](../README.ja.md)
 
-WAV/OGG の処理規則と CannonBall における根拠です。通常の変換は `liarsofttool -h` を参照してください。
+> [!NOTE]
+> WAV/OGG コンテナの処理規則と CannonBall の静的解析記録です。結論は明記された標本に限定されます。通常の変換オプションは `liarsofttool -h` を参照してください。
 
 ## 変換規則
 

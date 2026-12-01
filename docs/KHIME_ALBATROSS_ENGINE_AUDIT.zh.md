@@ -2,15 +2,10 @@
 
 [中文](KHIME_ALBATROSS_ENGINE_AUDIT.zh.md) | [English](KHIME_ALBATROSS_ENGINE_AUDIT.en.md) | [Русский](KHIME_ALBATROSS_ENGINE_AUDIT.ru.md) | [日本語](KHIME_ALBATROSS_ENGINE_AUDIT.ja.md)
 
-本页是文件格式与原程序的开发参考，结论限于标明的样本。EXE 编辑是需明确启用的[实验性功能](EXE_EDITOR.zh.md)，支持范围以编辑器检查结果为准。
+[返回文档目录](README.zh.md) · [主说明](../README.zh.md)
 
-[返回文档目录](README.zh.md)
-
-字体、归档、图像与音频处理的原程序依据。日常操作见 [主说明](../README.zh.md)。
-以下保留样本与静态分析记录，结论只适用于标明的构建。
-
-仅静态分析程序并读取原资源，未运行原游戏、未修改原文件。
-所有转换测试产物写入临时目录。
+> [!NOTE]
+> 本页记录字体、归档、图像与音频的静态分析依据（仅只读分析原程序与原资源，未运行游戏、未修改原文件，测试产物写入临时目录），结论仅适用于下列构建。EXE 编辑属需手动启用的[实验性功能](EXE_EDITOR.zh.md)，支持范围以编辑器检查结果为准。
 
 ## 文件身份
 

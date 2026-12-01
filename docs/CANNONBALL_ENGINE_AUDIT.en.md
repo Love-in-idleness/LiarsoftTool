@@ -2,14 +2,13 @@
 
 [中文](CANNONBALL_ENGINE_AUDIT.zh.md) | [English](CANNONBALL_ENGINE_AUDIT.en.md) | [Русский](CANNONBALL_ENGINE_AUDIT.ru.md) | [日本語](CANNONBALL_ENGINE_AUDIT.ja.md)
 
-This developer reference describes file formats and the identified native samples. EXE editing is an explicitly enabled [experimental feature](EXE_EDITOR.en.md); the editor reports the supported operations.
+[Back to documentation index](README.en.md) · [Main README](../README.en.md)
 
-[Documentation](README.en.md) · [User guide](../README.en.md)
+> [!NOTE]
+> Static-analysis record for LIM, archives, and encoding rules (scoped to resource conversion and packing, not re-implementing the game engine); conclusions apply only to the identified build. The original executable was never started and its resources were not modified.
 
-Static evidence for LIM, archives, and encodings, not a game-engine implementation.
-Target: `Cannonball.exe`, SHA-256
-`df4b5b6dffc7002370d0772869baaba551b08fca970e92609ca64b08174f89ba`.
-All addresses are PE VAs. The original program was not started and its resources were not rewritten.
+- **Target**: `Cannonball.exe` (SHA-256: `df4b5b6dffc7002370d0772869baaba551b08fca970e92609ca64b08174f89ba`)
+- **Addresses**: All addresses below are PE virtual addresses (VAs).
 Conclusions apply to this build only.
 
 ## Format rules and fixes

@@ -2,11 +2,13 @@
 
 [中文](CANNONBALL_ENGINE_AUDIT.zh.md) | [English](CANNONBALL_ENGINE_AUDIT.en.md) | [Русский](CANNONBALL_ENGINE_AUDIT.ru.md) | [日本語](CANNONBALL_ENGINE_AUDIT.ja.md)
 
-形式と特定の原プログラムに関する開発資料です。EXE 編集は明示的に有効にする[実験的機能](EXE_EDITOR.ja.md)です。対応する操作はエディターの解析結果で確認してください。
+[ドキュメント一覧へ戻る](README.ja.md) · [メイン README](../README.ja.md)
 
-[文書一覧](README.ja.md) · [利用ガイド](../README.ja.md)
+> [!NOTE]
+> LIM、アーカイブ、文字コードに関する静的解析記録です（リソース変換・梱包が対象であり、新規エンジン実装ではありません）。結論は明記されたビルドに限定されます。原プログラムは起動せず、元リソースも変更していません。
 
-LIM、アーカイブ、文字コードに関する静的解析記録です。新しいゲームエンジンの実装ではありません。対象は `Cannonball.exe`、SHA-256 は `df4b5b6dffc7002370d0772869baaba551b08fca970e92609ca64b08174f89ba`。アドレスは PE VA です。原プログラムは起動せず、原リソースも変更していません。結論はこのビルドに限定します。
+- **対象**：`Cannonball.exe`（SHA-256：`df4b5b6dffc7002370d0772869baaba551b08fca970e92609ca64b08174f89ba`）
+- **アドレス**：以下はすべて PE の仮想アドレス（VA）です。
 
 ## 形式と修正
 

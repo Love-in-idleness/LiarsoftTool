@@ -2,13 +2,14 @@
 
 [中文](CNMI_TRIAL_ENGINE_AUDIT.zh.md) | [English](CNMI_TRIAL_ENGINE_AUDIT.en.md) | [Русский](CNMI_TRIAL_ENGINE_AUDIT.ru.md) | [日本語](CNMI_TRIAL_ENGINE_AUDIT.ja.md)
 
-[文書一覧](README.ja.md)
+[ドキュメント一覧へ戻る](README.ja.md) · [メイン README](../README.ja.md)
 
-## 試料と範囲
+> [!NOTE]
+> 静的な形式解析資料であり、実プレイ検証ではありません。EXE 編集は明示的に有効にする[実験的機能](EXE_EDITOR.ja.md)であり、対応操作はエディターの解析結果で確認してください。
 
-`ちんまい吸血姫体験版.exe`、SHA-256：
-`21db7a449d329fb6bb030b1c1cf4050b0f519a52bd19167ba0d27dcc4cd6740e`。
-静的な形式資料であり、実プレイ検証ではありません。EXE 編集は明示的に有効にする[実験的機能](EXE_EDITOR.ja.md)です。対応する操作はエディターの解析結果で確認してください。
+## 標本と範囲
+
+- **標本**：`ちんまい吸血姫体験版.exe`（SHA-256：`21db7a449d329fb6bb030b1c1cf4050b0f519a52bd19167ba0d27dcc4cd6740e`）
 
 PE ヘッダー、セクション、サイズ、コンパイル時刻、PDB は[中国語 Evermaiden](EVERMAIDEN_ENGINE_AUDIT.ja.md)と一致します。
 `.text` の差は字体 charset の十バイトですが、文字列、初期データ、PE リソースにも差があり、同じファイルではありません。

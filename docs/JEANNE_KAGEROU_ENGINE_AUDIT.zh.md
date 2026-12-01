@@ -2,14 +2,10 @@
 
 [中文](JEANNE_KAGEROU_ENGINE_AUDIT.zh.md) | [English](JEANNE_KAGEROU_ENGINE_AUDIT.en.md) | [Русский](JEANNE_KAGEROU_ENGINE_AUDIT.ru.md) | [日本語](JEANNE_KAGEROU_ENGINE_AUDIT.ja.md)
 
-本页是文件格式与原程序的开发参考，结论限于标明的样本。EXE 编辑是需明确启用的[实验性功能](EXE_EDITOR.zh.md)，支持范围以编辑器检查结果为准。
+[返回文档目录](README.zh.md) · [主说明](../README.zh.md)
 
-[返回文档目录](README.zh.md)
-
-字体、LWG 名称及媒体处理的原程序依据。日常操作见 [主说明](../README.zh.md)。
-以下保留样本与静态分析记录，结论只适用于标明的构建。
-
-仅静态分析 EXE；未运行原游戏，未改写原游戏资源。
+> [!NOTE]
+> 本页记录字体、LWG 名称与媒体路径的静态分析依据（未运行原游戏，未改写原资源），结论仅适用于下列构建。EXE 编辑属需手动启用的[实验性功能](EXE_EDITOR.zh.md)，支持范围以编辑器检查结果为准。
 
 ## 文件身份
 

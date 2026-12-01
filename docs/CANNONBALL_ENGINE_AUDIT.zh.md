@@ -2,18 +2,13 @@
 
 [中文](CANNONBALL_ENGINE_AUDIT.zh.md) | [English](CANNONBALL_ENGINE_AUDIT.en.md) | [Русский](CANNONBALL_ENGINE_AUDIT.ru.md) | [日本語](CANNONBALL_ENGINE_AUDIT.ja.md)
 
-本页是文件格式与原程序的开发参考，结论限于标明的样本。EXE 编辑是需明确启用的[实验性功能](EXE_EDITOR.zh.md)，支持范围以编辑器检查结果为准。
+[返回文档目录](README.zh.md) · [主说明](../README.zh.md)
 
-[返回文档目录](README.zh.md)
+> [!NOTE]
+> 本页记录 LIM、归档与编码处理的静态分析依据（面向资源转换与封包，而非重制游戏引擎），结论仅适用于标明的样本。原程序未启动，游戏资源未改写。
 
-LIM、归档和编码处理的原程序依据。日常操作见 [主说明](../README.zh.md)。
-以下保留样本与静态分析记录，结论只适用于标明的构建。
-
-范围是资源转换、封包和编码，不是实现一个新的游戏引擎。
-
-分析对象：`Cannonball.exe`，SHA-256：
-`df4b5b6dffc7002370d0772869baaba551b08fca970e92609ca64b08174f89ba`。
-本文地址均为原 PE 的虚拟地址。原程序未启动，游戏资源未改写。
+- **分析对象**：`Cannonball.exe`（SHA-256：`df4b5b6dffc7002370d0772869baaba551b08fca970e92609ca64b08174f89ba`）
+- **地址约定**：下文地址均为该 PE 的虚拟地址（VA）。
 
 ## 格式与处理规则
 

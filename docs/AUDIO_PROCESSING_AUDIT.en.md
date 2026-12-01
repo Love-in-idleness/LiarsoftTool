@@ -2,9 +2,10 @@
 
 [中文](AUDIO_PROCESSING_AUDIT.zh.md) | [English](AUDIO_PROCESSING_AUDIT.en.md) | [Русский](AUDIO_PROCESSING_AUDIT.ru.md) | [日本語](AUDIO_PROCESSING_AUDIT.ja.md)
 
-[Documentation](README.en.md)
+[Back to documentation index](README.en.md) · [Main README](../README.en.md)
 
-WAV/OGG handling rules and evidence from CannonBall. For everyday conversion, use `liarsofttool -h`.
+> [!NOTE]
+> Static reference for WAV/OGG container rules and CannonBall binary evidence; conclusions apply only to the identified sample. Run `liarsofttool -h` for everyday conversion options.
 
 ## Conversion rules
 

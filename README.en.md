@@ -4,87 +4,90 @@
 
 ![LiarsoftTool](image.png)
 
-A resource tool for CodeX RScript games: pack and unpack archives, convert images and audio,
-and extract, edit, and rebuild GSC scripts. It targets works by Liar-soft, raiL-soft, and related creators;
-support varies by game. EXE editing is experimental and off by default.
+A resource tool for CodeX RScript games, targeting works by Liar-soft, raiL-soft, and related creators. Actual compatibility varies by game and engine version.
 
 To generate Ren'Py projects, use the separate [rscript2renpy](https://github.com/Love-in-idleness/rscript2renpy) project.
 
-## Installation and first use
+## Overview
 
-Download the program for your system from [Releases](https://github.com/Love-in-idleness/LiarsoftTool/releases).
-GUI and CLI are separate downloads: compressed single-file EXEs on Windows, standalone binaries on Linux.
-Grant execute permission on Linux. The GUI needs GTK4 4.10+ and libadwaita 1.5+;
-audio previews also need a GTK media backend and GStreamer Ogg/Vorbis plugins. The Windows GUI bundles media runtimes.
-For source builds, see [Building](docs/BUILDING.en.md).
+| Area | Description | Status |
+| --- | --- | --- |
+| Archives and media | Pack and unpack `XFL`/`LWG`; convert `WCG`, `LIM`, `WAV`/`OGG`, and CodeX `BMP` | Standard |
+| Script extraction and rebuild | `GSC ↔ TSC` (default) and dialogue-only `GSC ↔ TXT` | `TSC` is experimental |
+| Resource browser and preview | Inspect folders, archives, and nested archives without unpacking: images, audio, text, read-only TSC, and hex | Standard |
+| [EXE editor](docs/EXE_EDITOR.en.md) | Edit verified font charsets, embedded strings, and line-break rules into a separate EXE | Experimental (off by default) |
+| [RScript Runtime](runtime/README.en.md) | Windows loader and optional DLLs for loose-resource overrides and UTF-8 support | Experimental (not built by default) |
 
-Work on copies of game files. Output defaults to the input's directory and may overwrite files with the same name.
+## Installation and requirements
 
-1. Add files or folders to Conversion tasks, or drag them into the window.
-2. Check encoding and output paths; select recursion, pack-only, or unpack-only as needed.
-3. Start conversion. Copy the full error details if something fails.
+Download binaries for your platform from [Releases](https://github.com/Love-in-idleness/LiarsoftTool/releases). GUI and CLI are distributed separately:
 
-GUI and CLI both export GSC to TSC by default. Choose **GSC→TXT** in the GUI for dialogue-only extraction.
-Resource encoding defaults to `auto`, detecting GSC encoding. Short text or mixed encodings may need a manual choice.
-Japanese usually uses CP932 and Chinese patches GBK. GSC compilation, packing, and encoding checks require an explicit encoding;
-`auto` does not detect archive filenames or other legacy text, which still use CP932.
+- **Windows**: Compressed single-file EXEs. The GUI bundles the required media runtimes.
+- **Linux**: Standalone binaries; grant execute permission after download. The GUI requires **GTK4 4.10+** and **libadwaita 1.5+**; audio previews also require a GTK media backend and GStreamer Ogg/Vorbis plugins.
 
-## Browsing and previews
+For building from source, see [Building and packaging](docs/BUILDING.en.md).
 
-Resource browsing opens folders, XFL, LWG, and nested archives without unpacking them first.
-The file and folder pickers start in your home directory.
-Select an entry to view images, play audio, read text, display GSC as read-only TSC, or inspect paged hexadecimal bytes.
-Images support zoom and transparent backgrounds; audio supports pause, seeking, and volume.
-Change encoding for garbled text; TSC always uses UTF-8.
+## Quick start
 
-Browsing does not modify inputs. Export raw bytes does not convert formats.
-To convert an archive entry, export it first and add it to Conversion tasks.
+> [!IMPORTANT]
+> Always work on copies of your game files. Output defaults to the input directory and may overwrite existing files with the same name.
 
-Conversion options are directly available on the right of the Conversion tasks page.
-Settings contains system/light/dark themes, interface language, a separate Experimental features group,
-and actions for update checks, issue reporting and the user guide.
-The UI supports Chinese, English, Russian, and Japanese, defaulting to the system language.
-A manual language change takes effect after restart.
-Update checks are manual and open the release page; no automatic download or installation occurs.
+### Graphical interface (GUI)
 
-## Editing scripts
+1. Add files or folders in **Conversion tasks**, or drag them into the window.
+2. Check encoding, output location, and optional recursion, pack-only, or unpack-only switches on the right panel.
+3. Start conversion. If warnings or errors occur, copy the full error details.
 
-- TXT: enter translations after `>`. The GUI uses the same-name `.gsc` beside the TXT, such as `scene.gsc` for `scene.txt`.
-- TSC: edit complete commands and text, then compile with the target game's encoding. TSC itself is UTF-8.
+### Command line (CLI)
 
-GSC→TSC is experimental. Keep the original GSC and generated labels and metadata.
-Successful conversion does not establish compatibility with every engine version.
-See the [TSC reference](docs/GSC_OPCODE_REFERENCE.en.md) for commands.
-
-## EXE editor (experimental)
-
-Enable it in Settings under Experimental features to use a separate page for font charsets, window titles, control prompts, scene captions and line-break rules.
-Long translations produce a separate EXE; unverified entries are read-only. Font charset changes do not change the Windows system locale.
-See the [EXE editor guide](docs/EXE_EDITOR.en.md); CLI inspection and editing options are listed by `liarsofttool -h`.
-
-UTF-8 is not a resource-encoding option. Text formats such as TSC and the runtime Unicode module retain UTF-8 support.
-
-## Experimental runtime
-
-[RScript Runtime](runtime/README.en.md) provides a Windows loader, optional DLLs, loose-resource overrides, and UTF-8 adaptation.
-The runtime and converter are maintained together on the main branch. Runtime builds are off by default; see its guide for building and use.
-
-## Help and documentation
-
-Program help is the source for options, supported formats, and conversion examples:
+Program help is the single source of truth for options, supported formats, and conversion examples:
 
 ```bash
 liarsofttool -h
 ```
 
-[Documentation](docs/README.en.md) · [Building](docs/BUILDING.en.md) · [Roadmap](docs/ROADMAP.en.md)
+## Encoding rules
 
-For reports, include program version, input type, encoding, and full error details.
-Use legally owned resources; do not upload game files publicly.
+- **Automatic detection**: Resource encoding defaults to `auto`, which detects input GSC encoding. Short text or mixed encodings may require manual selection.
+- **Typical encodings**: Original Japanese titles usually use `CP932`; Chinese patches usually use `GBK`.
+- **Explicit encoding required**: Compiling GSC, packing directories, and encoding checks do not accept `auto`; choose an explicit encoding.
+- **Archives and legacy text**: `auto` does not detect archive filenames or other legacy text, which remain `CP932`.
+- **UTF-8 boundary**: UTF-8 is not offered as a resource encoding. Text formats such as `TSC` and the runtime Unicode module retain UTF-8 support.
+
+## Features
+
+### Resource browser and preview
+
+- Open folders, `XFL`, `LWG`, and nested archives directly in **Resources** without unpacking first. File and folder pickers start in your home directory.
+- Select an entry to view images (zoom and transparent background), play audio (pause, seek, volume), read text, display `GSC` as read-only `TSC`, or inspect paged hexadecimal bytes.
+- Switch encoding if text appears garbled; `TSC` always uses UTF-8.
+- Browsing is read-only and never modifies inputs. **Export raw bytes** performs no format conversion; to convert an archive entry, export it first and add it to Conversion tasks.
+
+### Editing scripts (TXT / TSC)
+
+- **TXT**: Dialogue-only workflow. Enter translations after `>`. Select **GSC→TXT** in the GUI to extract; rebuilding automatically uses the same-name `.gsc` beside the TXT (for example, `scene.gsc` for `scene.txt`).
+- **TSC**: Default GSC export format for both GUI and CLI. Stores complete commands and text as UTF-8 and compiles back into the target game's encoding. Because `GSC→TSC` is experimental, keep the original `.gsc` along with generated labels and metadata; successful conversion does not guarantee compatibility with every engine version. See the [TSC opcode reference](docs/GSC_OPCODE_REFERENCE.en.md).
+
+### Interface and settings
+
+- Conversion options stay visible on the right side of the **Conversion tasks** page.
+- **Settings** provides system/light/dark themes, UI language (Chinese, English, Russian, Japanese; follows the system language by default; manual changes apply after restart), a separate **Experimental features** group, and shortcuts for update checks, issue reporting, and the user guide.
+- Update checks are triggered manually and only open the release page; nothing is downloaded or installed automatically.
+
+### Experimental features
+
+- **EXE editor**: Enable it under Settings → Experimental features to unlock a dedicated page for font charsets, window titles, control prompts, scene captions, and line-break rules. Long translations are relocated into a separate output EXE; unverified entries stay read-only. Changing font charsets does not change the Windows system locale. See the [EXE editor guide](docs/EXE_EDITOR.en.md); CLI options are listed in `liarsofttool -h`.
+- **RScript Runtime**: Maintained on the main branch alongside the converter and disabled in default builds. Provides a Windows loader, optional DLLs, loose-resource overrides, and UTF-8 adaptation. See the [RScript Runtime guide](runtime/README.en.md).
+
+## Documentation and feedback
+
+- [Documentation](docs/README.en.md) · [Building and packaging](docs/BUILDING.en.md) · [Roadmap](docs/ROADMAP.en.md)
+- When reporting issues, include the program version, input type, selected encoding, and complete error details.
+- Use legally owned resources only and do not upload game files publicly.
 
 ## License and credits
 
-LiarsoftTool is licensed under GPLv3. Third-party components retain their own licenses.
+LiarsoftTool is licensed under **GPLv3** (see [COPYING](COPYING)). Third-party components retain their own licenses:
 
 - [RaiLTools](https://github.com/EusthEnoptEron/RaiLTools) — archive and script format research.
 - [arc_unpacker](https://github.com/vn-tools/arc_unpacker) — GPLv3 image decompression code.
@@ -96,5 +99,4 @@ LiarsoftTool is licensed under GPLv3. Third-party components retain their own li
 - [GStreamer](https://gstreamer.freedesktop.org/) — audio previews through GTK's media backend.
 - [libcurl](https://curl.se/libcurl/) — HTTPS update checks.
 - [uchardet](https://www.freedesktop.org/wiki/Software/uchardet/) — GSC encoding detection; [license notices](docs/THIRD_PARTY_UCHARDET_LICENSES.md). Statically linked, unmodified 0.0.8 [source](https://deb.debian.org/debian/pool/main/u/uchardet/uchardet_0.0.8.orig.tar.xz), used under GPLv2 or later.
-
 - [HDE32](https://github.com/TsudaKageyu/minhook/tree/v1.3.4/src/hde) — x86 instruction decoding for EXE editing; [license](third_party/hde32/LICENSE.txt).

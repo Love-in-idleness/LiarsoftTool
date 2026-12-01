@@ -2,10 +2,10 @@
 
 [中文](AUDIO_PROCESSING_AUDIT.zh.md) | [English](AUDIO_PROCESSING_AUDIT.en.md) | [Русский](AUDIO_PROCESSING_AUDIT.ru.md) | [日本語](AUDIO_PROCESSING_AUDIT.ja.md)
 
-[返回文档目录](README.zh.md)
+[返回文档目录](README.zh.md) · [主说明](../README.zh.md)
 
-说明 WAV/OGG 的处理规则及 CannonBall 原程序依据。
-日常转换用法请运行 `liarsofttool -h` 查看软件内帮助。
+> [!NOTE]
+> 本页为 WAV/OGG 容器处理规则与 CannonBall 原程序的静态分析记录，结论仅适用于标明样本。日常转换参数见 `liarsofttool -h`。
 
 ## 转换规则
 

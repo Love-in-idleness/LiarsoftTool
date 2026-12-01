@@ -2,49 +2,67 @@
 
 [中文](SDK.zh.md) | [English](SDK.en.md) | [Русский](SDK.ru.md) | [日本語](SDK.ja.md)
 
-最小の拡張用接口であり、一般ゲームエンジンSDKではありません。公開ヘッダー [rscript_plugin.h](include/rscript_plugin.h)、最小例 [log_plugin.cpp](examples/log_plugin.cpp)、[使い方](README.ja.md)を参照してください。
+[使用ガイド](README.ja.md) · [逆アセンブル根拠](ENGINE_AUDIT.ja.md) · [ドキュメント一覧](../docs/README.ja.md)
 
-## export と初期化
+RScript Runtime 向けの最小 C ABI 拡張インターフェース仕様です。追加 DLL 用の入口であり、汎用ゲームエンジン SDK ではありません。
 
-宿主・ゲームと同じ32-bit Windowsツールチェーンで、次をexportします。
+- 公開ヘッダー：[rscript_plugin.h](include/rscript_plugin.h)
+- 最小サンプル：[log_plugin.cpp](examples/log_plugin.cpp)
+
+## エクスポート関数とディスクリプター
+
+ホストおよびゲーム本体と一致する **32 ビット Windows** ツールチェーンで共有ライブラリをビルドし、名前修飾なしの `RScriptPlugin_GetDescriptor` をエクスポートします（ヘッダーに従い `RSCRIPT_EXPORT` を付け、C++ では `extern "C"` で囲みます）。
 
 ```c
-const RScriptPluginDescriptor* RSCRIPT_CALL
+RSCRIPT_EXPORT const RScriptPluginDescriptor* RSCRIPT_CALL
 RScriptPlugin_GetDescriptor(uint32_t host_abi);
 ```
 
-ヘッダーのRSCRIPT_EXPORT、C++ではextern "C"も使用します。現ABIはRSCRIPT_PLUGIN_ABI==1、未対応ABIはnullを返します。descriptorとID/nameはプロセス寿命中有効にします。
+- 現行 ABI は `RSCRIPT_PLUGIN_ABI == 1` です。非対応の `host_abi` が渡された場合は `NULL` を返します。
+- 返却する `RScriptPluginDescriptor` と `id`・`name` 文字列は、プロセス終了まで有効に保ってください。
 
-- size、ABI、一意ID、UTF-8名、initializeを記入。
-- 普通の拡張はfeatures=0。内蔵Files/Resources/Unicode bitを再使用しない。
-- initialize(context)の0=成功、他=失敗。context->logで詳細を出す。
-- size/versionを先に確認。パスは借用UTF-16、ID/name/logはUTF-8。
-- 初期化後も必要なパス・文字列はコピーし、借用pointerを保持しない。
+### ディスクリプターの項目規約
 
-初期化順はFiles、Resources、Unicode、他拡張。他はユーザー選択順で汎用依存解決なし。重複ID、内蔵feature競合、非互換ABIは起動を止めます。
+| 項目 | 要件 |
+| --- | --- |
+| `size` | `sizeof(RScriptPluginDescriptor)` を設定 |
+| `abi_version` | `RSCRIPT_PLUGIN_ABI`（`1`）を設定 |
+| `id` | 一意かつ非空の UTF-8 識別子（重複時は起動を中止） |
+| `name` | 非空の UTF-8 表示名 |
+| `features` | 一般拡張は `0`。内蔵ビット（`ENGINE` / `RESOURCES` / `UNICODE`）の重複使用は不可 |
+| `initialize` | 必須。成功時 `0`、失敗時は非ゼロを返し、エラー詳細は `context->log` で出力 |
+| `shutdown` | 任意。初期化ロールバックまたは明示終了時のみ呼ばれ、通常の `ExitProcess` では呼ばれない場合あり |
 
-## 寿命と安全
+### 初期化順序
 
-ゲーム入口前にinitializeします。DllMainは最小にし、複雑hook、thread待機、資源装入を行いません。DllMainはABI検査より先に動くため、ABIはsandboxではありません。
+ホストは `ENGINE`（ファイル接続）→ `RESOURCES` → `UNICODE` → 追加拡張（ローダーの選択順、汎用依存解決なし）の順で初期化します。ID 重複・内蔵機能ビット競合・ABI 不一致はいずれも起動を阻止します。
 
-失敗DLLは自分の変更を戻してからerrorを返します。宿主は成功済みDLLを逆順shutdown。任意shutdown()は初期化回退/明示終了用で、通常ExitProcessでは保証せず、必須保存を依存させません。実行中unloadは未対応で、終了後のunmapも保証しません。
+## ホストコンテキスト（`RScriptHostContext`）
 
-C ABI/RSCRIPT_CALLを使い、STL、C++例外、別moduleでfreeするmemoryを渡しません。各moduleで確保・解放し、callback内部例外を捕捉します。独自hookは版と競合を検証してください。
+`initialize(context)` では `context->abi_version` と参照項目を満たす最小 `context->size` を確認してください（同一 ABI で末尾追加される将来項目を受け入れられるよう、厳密一致は要求しないでください）。
 
-game_module、ゲームパス、資源場所、logは普通拡張用。set_engine_api/get_engine_apiは内蔵module私用橋で、安定した公共資源APIではありません。
+| 項目 | 文字コード・補足 |
+| --- | --- |
+| `game_module` / `host_module` | ゲーム本体とホストのモジュールハンドル |
+| `game_exe` / `override_root` | 借用の UTF-16 パス（初期化後も使う場合は複製） |
+| `enabled_features` | 有効な内蔵機能ビットマスク |
+| `log(level, message)` | UTF-8 ログ出力コールバック（`RSCRIPT_LOG_INFO` / `WARNING` / `ERROR`） |
+| `set_engine_api` / `get_engine_api` | **内蔵モジュール専用の非公開ブリッジ**。外部拡張は依存禁止 |
+| `kinsoku_json` | ABI 1 末尾に追加された検証済み任意 UTF-8 JSON（未読込時は `NULL`、形式は [kinsoku.json](kinsoku.json)）。参照前に `context->size >= offsetof(RScriptHostContext, kinsoku_json) + sizeof(context->kinsoku_json)` を確認し、保持する場合は複製 |
 
-kinsoku_jsonはABI1の末尾に追加した任意UTF-8 JSONで、未設定はnull。使用前に次の最小field長を検査します。
+コンテキスト経由で渡されるパスや文字列はすべて呼び出し中のみの借用データです。生ポインターを保持しないでください。
 
-```c
-context->size >= offsetof(RScriptHostContext, kinsoku_json) + sizeof(context->kinsoku_json)
-```
+## ライフサイクル・ABI・安全規約
 
-同ABIの追加fieldを受け入れるため、構造長の完全一致を要求しません。文字列は借用なので必要ならコピーします。宿主は検証済み設定だけ渡し、形式は [kinsoku.json](kinsoku.json) を参照してください。
+- **呼び出し時期**：`initialize` はゲームのエントリポイント実行前に呼ばれます。`DllMain` は最小限に留め、複雑なフック設置・スレッド待機・リソース読込は行わないでください。`DllMain` は ABI 検査より先に実行されるため、ABI 検査はセキュリティサンドボックスではありません。
+- **失敗時のロールバック**：初期化に失敗する DLL は自身の変更を元に戻してから非ゼロを返してください。その後ホストが初期化済み DLL の `shutdown()` を逆順に呼びます。必須データの永続化を `shutdown()` に依存させないでください。
+- **動的アンロード非対応**：終了後も DLL がメモリからアンマップされる保証はありません。将来の Wiki 拡張のような ON/OFF 機能は、アンロードではなく DLL 内部の状態で切り替えてください。
+- **モジュール境界の分離**：C ABI と `RSCRIPT_CALL` のみを使用し、STL オブジェクト・C++ 例外・他モジュールでの解放が必要なメモリを DLL 境界越しに渡さないでください。すべてのコールバック内で例外を捕捉してください。
+- **フック競合の確認**：独自フックを行う拡張は対象バージョンを検証し、他 DLL との競合を調整してください。
 
-## 拡張とテスト
+## ビルドとテストチェックリスト
 
-同ディレクトリのCMakeにRScriptLogExample targetがあります。独立pluginはヘッダーと共有ライブラリのみでよく、変換core全体へのlinkは不要。export名は修飾なしRScriptPlugin_GetDescriptorです。
-
-Add DLL...から追加し、明示選択して初めてロードします。ABI不一致、初期化失敗、重複ID、単独装入を先にテストし、次に組合せます。log場所は利用ガイドへ。
-
-将来のWiki DLLは検証済み文字・クリック経路へ接続し、on/off状態を内部で持てます。動的unloadをスイッチにしません。現在は入口とlog例のみで、Wiki、plugin download、hot updateは未実装です。
+- 本ディレクトリの CMake に `RScriptLogExample` ターゲットを用意しています。独立プラグインは `rscript_plugin.h` のみを取り込んで 32 ビット DLL としてビルドでき、変換コア全体へのリンクは不要です。
+- ローダーの **Add DLL...** から追加し、チェックを入れて動作確認します（ログ保存先は[使用ガイド](README.ja.md#ユーザーデータとログの保存先)参照）。
+- 推奨検証項目：ABI 不一致、初期化失敗とロールバック、重複 ID、単独読込、内蔵モジュールとの併用。
+- 現時点で提供しているのは拡張入口とログサンプルのみであり、Wiki・プラグイン自動取得・ホットリロードは未実装です。

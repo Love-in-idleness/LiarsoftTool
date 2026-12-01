@@ -2,19 +2,20 @@
 
 [中文](EVERMAIDEN_ENGINE_AUDIT.zh.md) | [English](EVERMAIDEN_ENGINE_AUDIT.en.md) | [Русский](EVERMAIDEN_ENGINE_AUDIT.ru.md) | [日本語](EVERMAIDEN_ENGINE_AUDIT.ja.md)
 
-This developer reference describes file formats and the identified native samples. EXE editing is an explicitly enabled [experimental feature](EXE_EDITOR.en.md); the editor reports the supported operations.
+[Back to documentation index](README.en.md) · [Main README](../README.en.md)
 
-[Documentation](README.en.md) · [User guide](../README.en.md)
+> [!NOTE]
+> Static-analysis record for audio, fonts, punctuation, and GSC loading; conclusions apply only to the identified builds. EXE editing is an explicitly enabled [experimental feature](EXE_EDITOR.en.md); the editor reports supported operations.
 
-Historical static records for audio, fonts, punctuation and GSC loading. Conclusions are build-specific.
-The sample is the Chinese patch `Evermaiden/startup_CHS.exe`, not the official Japanese EXE.
-Do not generalize patch behaviour to all official programs.
+The first part inspects the Chinese patch `Evermaiden/startup_CHS.exe` rather than the official Japanese EXE; do not generalize patch behavior to all official programs:
 
 - PE32/x86, 1,016,832 bytes, ImageBase `0x400000`.
 - SHA-256: `2dd8004933ae3943485f825c4b88ccea53301e0f68f331a1440a17aeb6106ee5`.
 - Addresses are PE VAs. No original game launch or game-directory writes; conversion copies were temporary.
 
-## 1. Missing Vorbis mode 3 WAV detection
+## Format and handling rules
+
+### 1. Missing Vorbis mode 3 WAV detection
 
 Scanning all 13 XFL archives found `wav.xfl/2559.wav` unsupported. Like supported compressed WAV, it stores
 OGG after a 66-byte wrapper, but format tag is `0x6751`, not `0x6771`: Vorbis mode 3 / mode 3 plus,
@@ -28,7 +29,7 @@ CLI extraction → write-back → extraction yields identical OGG. FFmpeg fully 
 `44f63c38a8646a87b4dbc65148c0f3db2bdcc6822d905d7e191a013fcd0ff1ce`.
 Tests cover tag preservation and rejection of unsupported `0x6750`.
 
-## 2. Optimized line-break tables not recognized
+### 2. Optimized line-break tables not recognized
 
 Old detection only matched CMP SI, imm16. Both tables instead use MOV EAX, imm32 / CMP SI, AX / JE:
 38 line-start restrictions and 12 line-end restrictions, still CP932 Japanese data.
@@ -43,7 +44,7 @@ Recognition matches the complete known character sequence, zero-extended constan
 Only 50 character operands change; ASCII prefix, extensions, instructions and jumps remain untouched.
 CP932 tables are checked even when font charset is already GBK, so a partial patch is not mistaken for complete conversion.
 
-## 3. Interleaved font parameters not recognized
+### 3. Interleaved font parameters not recognized
 
 At `0x46d738`, `0x46da28`, `0x46e4eb`, CreateFontA charset was still `0x80` alongside ten `0x86` calls.
 Pointer loads and weight calculations interrupt the argument pushes, defeating contiguous-byte matching.
@@ -71,7 +72,7 @@ IsDBCSLeadByteEx still uses CP_ACP, e.g. `0x44dc33–0x44dc35`. Font/table patch
 use matching Windows locale or Locale Emulator. Cross-code-page execution needs further character/API analysis,
 not just font replacement or blindly changing all PUSH 0. Original visuals, line breaking, playback and native Windows remain user checks.
 
-## official Japanese GSC loading and execution
+## Official Japanese GSC loading and execution
 
 Separate target: `Evermaiden/startup_jp.exe`, SHA-256
 `88820f28b8f770b486407e55dda28266c6fec42145192d5bc8ad5be21ab895af`.

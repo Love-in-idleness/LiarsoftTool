@@ -2,9 +2,10 @@
 
 [中文](AUDIO_PROCESSING_AUDIT.zh.md) | [English](AUDIO_PROCESSING_AUDIT.en.md) | [Русский](AUDIO_PROCESSING_AUDIT.ru.md) | [日本語](AUDIO_PROCESSING_AUDIT.ja.md)
 
-[Документация](README.ru.md)
+[Вернуться к каталогу документации](README.ru.md) · [Основной README](../README.ru.md)
 
-Правила WAV/OGG и основания из CannonBall. Обычные команды: `liarsofttool -h`.
+> [!NOTE]
+> Техническая справка по правилам контейнеров WAV/OGG и данным статического анализа CannonBall; выводы относятся только к указанному образцу. Обычные параметры преобразования см. в `liarsofttool -h`.
 
 ## Преобразование
 

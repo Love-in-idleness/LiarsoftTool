@@ -2,11 +2,10 @@
 
 [中文](KHIME_ALBATROSS_ENGINE_AUDIT.zh.md) | [English](KHIME_ALBATROSS_ENGINE_AUDIT.en.md) | [Русский](KHIME_ALBATROSS_ENGINE_AUDIT.ru.md) | [日本語](KHIME_ALBATROSS_ENGINE_AUDIT.ja.md)
 
-形式と特定の原プログラムに関する開発資料です。EXE 編集は明示的に有効にする[実験的機能](EXE_EDITOR.ja.md)です。対応する操作はエディターの解析結果で確認してください。
+[ドキュメント一覧へ戻る](README.ja.md) · [メイン README](../README.ja.md)
 
-[文書一覧](README.ja.md) · [利用ガイド](../README.ja.md)
-
-字体、アーカイブ、画像、音声の静的解析です。原本は読み取りのみで起動・変更せず、変換は一時ディレクトリで行いました。結論は以下のビルドに限定します。
+> [!NOTE]
+> フォント、アーカイブ、画像、音声に関する静的解析記録です（原本は読み取りのみで起動・変更せず、変換テストは一時ディレクトリで実施）。結論は以下のビルドに限定されます。EXE 編集は明示的に有効にする[実験的機能](EXE_EDITOR.ja.md)であり、対応操作はエディターの解析結果で確認してください。
 
 ## ファイル識別
 

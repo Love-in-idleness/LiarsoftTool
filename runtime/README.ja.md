@@ -1,104 +1,107 @@
-# RScript Runtime
+# RScript Runtime（実験的）
 
 [中文](README.zh.md) | [English](README.en.md) | [Русский](README.ru.md) | [日本語](README.ja.md)
 
-[逆解析の根拠](ENGINE_AUDIT.ja.md) · [DLL 開発](SDK.ja.md)
+[ドキュメント一覧](../docs/README.ja.md) · [DLL 開発ガイド](SDK.ja.md) · [逆アセンブル根拠](ENGINE_AUDIT.ja.md)
 
-原ゲームで展開済みリソースと UTF-8 スクリプトを使う、実験的な Windows DLL 拡張です。ゲームを再実装せず、ディスクの EXE を変更せず、公式RsComp.dllの交換も要求しません。同じ形式・Windows API を使う CodeX RScript 向けで、ゲーム名・EXE hash whitelist・固定アドレスで選別しません。現在は32-bit Windowsを構築・検査し、Forest/SevenBridgeは回帰サンプルであって許可リストではありません。
+32 ビット Windows 向け CodeX RScript ゲーム用の実験的 DLL 拡張です。ディスク上の EXE を書き換えず、公式 `RsComp.dll` を置き換えず、ゲームエンジン自体を再実装することなく、非梱包の差し替え素材と UTF-8 スクリプトを元のゲームで実行します。
 
-## 使用開始
+- ゲーム名・EXE ハッシュのホワイトリストや固定アドレスは使わず、PE インポート名と共通機械語パターンで対象を認識します。
+- `Forest` と `SevenBridge` は回帰検証用の標本であり、許可リストではありません。
 
-同じ場所に `RScriptLauncher.exe`、`RScriptHost.dll`、`kinsoku.json` と機能 DLL を置きます。ゲームディレクトリに置く必要はありません。
+## コンポーネント一覧
 
-1. **Game executable** でゲーム EXE を選択。
-2. **Override resources** で上書き資源場所を選択。空欄はゲーム場所。
-3. DLL を選び **Check compatibility** で検査してから **Start game**。
+ビルドした `RScriptLauncher.exe`、`RScriptHost.dll`、`kinsoku.json`、必要な機能 DLL を同じフォルダーに配置します（ゲームフォルダーへ置く必要はありません）。
 
-コピーでテストしてください。拡張が素材を変えなくてもゲーム自体はセーブを書き得ます。
+| ファイル | 役割 | 依存・補足 |
+| --- | --- | --- |
+| `RScriptLauncher.exe` | GUI/CLI ローダー兼事前検査ツール | ゲーム・差し替え先・DLL の選択と `--check` を担当 |
+| `RScriptHost.dll` | プラグインホスト | ローダーが必要時に自動読込（個別選択なし） |
+| `RScriptFiles.dll` | インポート名経由でゲームの同期ファイル読込を接続 | Resources / Unicode の前提モジュール |
+| `RScriptResources.dll` | 非梱包素材および現行形式 TSC を優先読込 | 有効化すると Files も自動で有効化 |
+| `RScriptUnicode.dll` | UTF-8 差し替えスクリプトでの CP932 外文字表示と禁則処理 | 有効化すると Files も自動で有効化 |
 
-| DLL | 用途 |
+- `RScriptFiles.dll` を無効にすると `RScriptResources.dll` と `RScriptUnicode.dll` も同時に無効になります。すべて無効にすると DLL を注入せず元のゲームをそのまま起動します。設定変更は次回起動時から反映されます。
+- **Add DLL...** で外部 DLL を追加できます（既定無効、仕様は [DLL 開発ガイド](SDK.ja.md)参照）。**信頼できる DLL のみ使用してください**：サンドボックスはなく、DLL はゲームプロセス全体を読み書きできます。
+- Wiki DLL は同梱しておらず、実行中の動的アンロードには非対応です。必ず同一ビルドのファイル一式を使用し、旧 Forest 専用 DLL と混在させないでください。
+
+## クイックスタート
+
+> [!IMPORTANT]
+> 必ずゲームのコピーで検証してください。拡張自体は元の素材を書き換えませんが、ゲーム本体がセーブデータ等を書き込む場合があります。
+
+1. `RScriptLauncher.exe` を起動し、**Game executable** で対象ゲーム EXE を選択します。
+2. **Override resources** で差し替え素材フォルダーを指定します（空欄時はゲームフォルダーを使用）。
+3. 必要な DLL を選び、**Check compatibility** で事前検査を行ったうえで **Start game** を押します。
+
+## 起動前互換性チェック
+
+**Check compatibility**（または CLI の `RScriptLauncher --check`、全オプションは `RScriptLauncher --help`）は、ゲーム・DLL・差し替えスクリプトをバックグラウンドで読み取り専用検査します。
+
+- ゲームを起動せず、拡張 DLL を読み込まず、グリフ辞書も作成・変更しません。**Cancel check** で途中キャンセルできます。
+- ゲームパス、差し替えフォルダー、DLL 選択を変更すると、直前の検査結果は失効します。
+- 各スクリプトは個別に診断されるため、1 件の破損ファイルが他のエラーを隠しません。グリフ統計は元ゲームの予約枠・履歴マッピング・新規マッピング・残り容量を分けて表示します（CP932 で無損失表現できる文字は新規枠を消費しません）。
+
+| 状態 | 意味 | 起動を阻止するか |
+| --- | --- | --- |
+| **ERROR** | 修正が必要な確定エラー | はい（CLI は非ゼロ終了） |
+| **PENDING** | 静的解析では確定できず DLL 初期化時の検証へ委ねる項目 | いいえ（これのみなら CLI は 0 終了） |
+| **INCOMPLETE** / **CANCELLED** | 検査未完了またはキャンセル（合格ではない） | CLI は非ゼロ終了 |
+
+- `--check` は `--wait` と併用できません。通常起動時は軽量検査のみを行い、パッチ全体を再コンパイルしません。
+- 内蔵ゲームモジュールなしの単独ビルドは基本検査のみを行います。静的検査は全フォントグリフ・実インポート先・他 DLL とのフック競合までは保証しないため、実機検証が必要です。
+
+## 非梱包素材の優先読込ルール
+
+差し替えフォルダーは元ゲームの相対構成（例：`scr/2100.tsc`、`grpe/9001.webp`、`voice/0001.ogg`、`grps/tbox01/.meta.xml`）に従い、ゲーム全体をコピーする必要はありません。素材は必要時にメモリ上で変換され、元ファイルは変更しません。
+
+| 種別 | 同名優先順位（高 → 低） |
 | --- | --- |
-| RScriptFiles.dll | 名前付き API による同期ファイル読取 |
-| RScriptResources.dll | 展開済み資源・現形式 TSC の優先装入 |
-| RScriptUnicode.dll | CP932 外の文字を UTF-8 上書きスクリプトで使う |
+| 音声 | `ogg > wav` |
+| スクリプト | `tsc > gsc` |
+| 画像 | `webp > png > lim > wcg` |
+| 画像部品 | `.meta.xml` を含む部品フォルダー `> lwg` |
 
-Hostは必要時にロードし選択項目はありません。Resources/Unicodeを選ぶとFilesも選択し、Files解除で両者解除。全解除なら注入せず原ゲームを直接起動します。変更は次のゲーム起動から有効です。
+- `.meta.xml` は参照先の部品画像と一緒に配置し、位置・寸法・項目名を保持してください。
+- 差し替えファイルが存在しない場合のみ元ゲームの読込経路へフォールバックします。選択された差し替えファイルが破損・欠損している場合はエラーを報告し、下位優先度へ黙ってフォールバックしません。
+- 差し替え `TSC` は現行の LiarsoftTool で出力し UTF-8 で保存してください（自動生成ラベルとメタデータを保持；公式コンパイラの `#include` やマクロ等の高水準構文は非対応）。
+- `TSC` は自身のコンテナ形式を維持し、元の非梱包または XFL 内の同名 `GSC` が見つかる場合はヘッダー形式を照合して不一致時にエラーにします。参照元のない新規シーンでは形式を推測しません。
 
-**Add DLL...** の追加項目は既定オフ。信頼できるDLLだけ使用してください。全プロセスを読み書きでき、sandboxはありません。[開発説明](SDK.ja.md)を参照してください。Wiki DLLや実行中unloadは提供しません。
+## UTF-8 と行頭・行末禁則
 
-## 起動前の検査
+UTF-8 訳文を使う場合は **Files**・**Resources**・**Unicode** をすべて有効にします。Resources のみの場合、TSC 内テキストは CP932 で表現可能である必要があり、元の GSC は常に CP932 として扱われます。
 
-**Check compatibility** はゲーム、DLL、上書きスクリプトをバックグラウンドで検査し、
-進捗を表示します。**Cancel check** で中止できます。ゲーム、上書き先、DLL の選択を変更すると
-以前の結果は無効になります。検査は読み取り専用で、ゲームの起動、拡張 DLL のロード、
-字形辞書の作成・変更は行いません。
+### 対応文字範囲とグリフマッピング
 
-**ERROR** は起動を止める確定したエラーです。**PENDING** は静的解析では確認できず、
-DLL の初期化で検証する項目です。**INCOMPLETE** と **CANCELLED** は検査成功を意味しません。
-字形統計は原作の予約枠、既存の対応、新たに必要な対応、残り容量を区別します。
-CP932 で可逆に表現できる文字は追加枠を使いません。スクリプトごとに問題を報告し、
-壊れたファイルがあっても残りの検査を続けます。
+- 基本多言語面（BMP）の一般的な日中露文字などに対応します。絵文字などの補助面文字や複雑な文字組版には非対応です。
+- CP932 外の文字は最大 **1880** 枠までマッピングできます（元ゲームが使用済みの枠を差し引き）。表示には該当グリフを含むフォントのインストールが必要です。
+- 予約枠は差し替え優先順位に従います。差し替えフォルダー内で同名 TSC に置き換えられた非梱包 GSC は原文予約枠を消費しません。元ゲームスクリプト・EXE 静的データ・履歴辞書の予約枠は維持され、古いグリフの再割当てによる拡張は行いません。
 
-`--check` は完全検査後に終了し、`--wait` とは併用できません。引数は
-`RScriptLauncher --help` を参照してください。確定エラーや未完了は非ゼロ、
-案内や要検証項目だけならゼロを返します。通常の起動時は軽量検査のみで、
-パッチ全体を再コンパイルしません。
+### 行頭・行末禁則（`kinsoku.json`）
 
-内蔵ゲームモジュールを除いた単独ビルドは基本検査だけを提供し、完全なスクリプト検査が
-利用できないことを明示します。全フォントの字形、実際の import アドレス、他 DLL のフック競合は
-静的検査では確認できず、Windows 実機での検証も必要です。
+- Unicode 有効時、ローダーは同一フォルダーの [kinsoku.json](kinsoku.json)、または `--kinsoku "custom.json"` で指定されたファイルを読み込みます（明示指定時は常に検証；Unicode 無効かつ未指定時は不要）。
+- `no_line_start` は行頭禁止文字（例：`。）」`）、`no_line_end` は行末禁止文字（例：`（「`）です。同梱ファイルは一般的な日中約物・小仮名・ASCII 記号・引用符を網羅しています。
+- 検証条件：有効な UTF-8、最大 64 KiB、BMP 文字のみ、2 集合は重複不可。欠損や不正時は起動を阻止します。
+- 禁則は元エンジンの改行判定へ直接接続され、シナリオ本文へ改行を挿入しません。完全な Unicode UAX #14 実装ではありません。
 
-## 上書き資源
+### ユーザーデータとログの保存先
 
-元の構造で `scr/2100.tsc`、`grpe/9001.webp`、`voice/0001.ogg`、`grps/tbox01/.meta.xml` 等を置きます。全ゲームをコピーする必要はありません。
+ログとグリフ辞書はユーザーのローカルデータ領域に保存し、ゲームフォルダーへは書き込みません。
 
-| 種類 | 優先順 |
-| --- | --- |
-| 音声 | ogg > wav |
-| スクリプト | tsc > gsc |
-| 画像 | webp > png > lim > wcg |
-| 複合部品 | .meta.xml を持つディレクトリ > lwg |
+| ファイル | パス | 補足 |
+| --- | --- | --- |
+| グリフ辞書 | `%LOCALAPPDATA%\LiarsoftTool\RScriptRuntime\<key>\glyphs.bin` | 旧セーブや履歴を残す場合は削除しないでください。セーブ移行時は一緒にバックアップし、ゲームと差し替えフォルダーのパスを維持してください。パスや EXE 内容が変わると別辞書になります。同一辞書を複数インスタンスで同時使用できず、旧試作版の辞書は自動移行されません |
+| ホストログ | `%LOCALAPPDATA%\LiarsoftTool\RScriptRuntime\host-<pid>.log` | ホストと拡張 DLL の初期化・実行時エラーの詳細を記録 |
 
-.meta.xmlと参照画像を一緒に保持し、位置・寸法・名前を決めます。上書きがなければ元の経路へ。選ばれた上位ファイルが壊れている・不足している場合はエラーにし、下位へ黙って戻りません。
+## 互換範囲と制限
 
-必要時にメモリー内で変換し、原資源は書き換えません。TSCは現LiarsoftToolから出力したUTF-8で、ラベル・metadataを保持します。公式コンパイラーのinclude/macros等の高水準ソースには対応しません。
+- **接続対象**：PE 通常インポート表の `CreateFileA`・`ReadFile`・`SetFilePointer`・`GetFileSize`・`CloseHandle`、ANSI GDI のグリフ・描画・計測 API およびゲームモジュール内限定の CP932 判定（Windows システムロケールは変更しない）、共通禁則分類器の完全な比較群（32 ビットブリッジは SSE 対応 CPU が必要）。
+- **既知の制限**：必須インポート欠損、インポート表破損、フック競合、禁則分類器未検出時はエラーで有効化を拒否します。遅延読込、動的取得関数、他 DLL 自身のファイル読込、ファイル列挙、メモリマップ、非同期 I/O、MCI 動画再生は対象外です。
+- DLL の初期化成功だけでは全シーン・セーブ・フォント・他プラグイン組合せの互換性を保証しません。
 
-TSC自身のcontainerを保持し、原GSCがあれば単独/XFLからheader形式を比較して不一致は失敗。追加シーンに参照がない場合も対象形式を推測しません。
+## ビルドと検証
 
-## UTF-8
-
-UTF-8訳文にはResources・Unicode・Filesを同時に有効化します。原GSCはCP932。ResourcesのみならTSC文字もCP932で表現できる必要があります。
-
-BMP内の通常の日中露文字等に対応し、emoji等の補助平面や一般的な複雑組版は未対応です。追加の異なる文字は最大1880slotで、原作使用slotの分だけ減ります。対応字形を持つインストール済み字体が必要です。
-
-予約枠の集計は差し替えの優先順位に従います。差し替えフォルダーで同名 TSC に置き換えられる単体 GSC は原文用の予約枠を消費しません。
-原作スクリプト、EXE の静的データ、既存辞書の予約枠は維持し、空きを増やすために以前の字形割り当てを使い回すことはありません。
-
-### 行頭・行末禁則
-
-Unicode有効時はランチャー隣の [kinsoku.json](kinsoku.json) を読みます。no_line_startは `。）」` 等の行頭禁止、no_line_endは `（「` 等の行末禁止文字。一般的な日中句読点、小仮名、ASCII記号、方向付き引用符を含み、翻訳に合わせて変更できます。両組の重複は禁止、UTF-8・64KiB以下・BMP内です。
-
-CLIの `--kinsoku "custom.json"` は別ファイルを指定し、明示したファイルは常に検査します。不足・不正ならゲームを起動しません。Unicode無効かつ引数なしならファイル不要。原改行判定へ接続し、本文に改行を挿入せず、Unicode UAX #14 全体の実装でもありません。
-
-字形辞書:
-
-```text
-%LOCALAPPDATA%\LiarsoftTool\RScriptRuntime\<key>\glyphs.bin
-```
-
-旧セーブ・履歴を保つ間は辞書を消さないでください。移行時は辞書も保存し、ゲームと上書き場所を変えません。パス・EXE内容の変更は別辞書になります。シナリオ変更は旧セーブを壊す場合があります。同じ辞書を複数instanceで同時使用できません。
-
-旧Forest専用DLLと新共通DLLを混ぜず、同じビルドの一式を使います。旧試作辞書は自動移行しません。詳細ログは `%LOCALAPPDATA%\LiarsoftTool\RScriptRuntime\host-<pid>.log`。辞書・ログはユーザーデータで、原ゲーム素材には書きません。
-
-## 互換範囲
-
-FilesはEXEの普通import表のCreateFileA/ReadFile/SetFilePointer/GetFileSize/CloseHandleを接続します。UnicodeはANSI GDIのglyph/text/measureとゲーム内CP932認識を使い、システムロケールを変えません。禁則分類器の完全比較群を識別できなければUnicodeを拒否し、32-bit橋接にはSSEが必要です。
-
-必要API不足、壊れたimport、既存hook競合はエラー。delay import、動的取得関数、他DLL自身の読取、列挙、mapping、非同期、MCI動画は対象外です。別読取・描画protocolは共通対応の追加が必要で、初期化成功は全互換性を意味しません。
-
-## ビルドと確認
-
-ルートから別ビルドします。GTK/libcurl は不要です。CMake 3.16+、32-bit MinGW、同じ ABI の静的 WebP/Vorbis/Ogg/uchardet が必要です。
+リポジトリルートから GTK や `libcurl` なしで単独ビルドできます。**CMake 3.16+**、32 ビット Windows 用 MinGW ツールチェーン、および同一ターゲット・ランタイムの静的 WebP・Vorbis/Ogg・`uchardet` が必要です。
 
 ```bash
 cmake -S runtime -B build/runtime-win32 \
@@ -113,8 +116,9 @@ cmake -S runtime -B build/runtime-win32 \
 cmake --build build/runtime-win32 -j2
 ```
 
-Windows/Linuxライブラリや異なるarchitecture/runtimeを混ぜません。出力はbuild/runtime-win32、追加ログ例はRScriptLogExample.dll。主プロジェクトに `-DBUILD_RUNTIME=ON` で資源/Unicode共通テストも有効化できます。WindowsテストにはPython3とVorbis encoderが必要で、クロス時RSCRIPT_WINEを指定できます。ランチャー/DLLを作るのはWindowsのみです。
+- 出力先は `build/runtime-win32/`（サンプル拡張は `RScriptLogExample.dll`）。Linux と Windows のライブラリや異なるランタイムを混在させないでください。
+- ローダーと機能 DLL は Windows ビルドでのみ生成されます。主プロジェクト構成時に `-DBUILD_RUNTIME=ON` を付けると共有リソース・Unicode テストを有効にできます。
+- Windows テストには Python 3 と Vorbis エンコーダーライブラリも必要です。クロスビルド時は `-DRSCRIPT_WINE=...` を指定できます。
+- 自動テスト、Wine 検証、ネイティブ Windows での通しプレイは別個の検証段階です。ゲームファイルは正規に取得してください。
 
-実験的機能です。自動テスト、Wine、Windows実機での完全プレイは別です。全シーン、セーブ、字体、他pluginの組合せは保証しません。ゲームは正当に入手してください。
-
-ライセンスと第三者の通知は[メインガイド](../README.ja.md#ライセンスと謝辞)を参照してください。静的リンクする [uchardet の許諾原文](../docs/THIRD_PARTY_UCHARDET_LICENSES.md)も適用されます。
+ライセンスと第三者コンポーネントは[メイン README](../README.ja.md#ライセンスと謝辞)および [`uchardet` ライセンス原文](../docs/THIRD_PARTY_UCHARDET_LICENSES.md)を参照してください。

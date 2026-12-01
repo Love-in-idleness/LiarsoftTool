@@ -2,7 +2,7 @@
 
 [中文](ENGINE_AUDIT.zh.md) | [English](ENGINE_AUDIT.en.md) | [Русский](ENGINE_AUDIT.ru.md) | [日本語](ENGINE_AUDIT.ja.md)
 
-[使用说明](README.zh.md) · [DLL 接口](SDK.zh.md)
+[使用说明](README.zh.md) · [DLL 开发说明](SDK.zh.md) · [文档目录](../docs/README.zh.md)
 
 ## 范围
 

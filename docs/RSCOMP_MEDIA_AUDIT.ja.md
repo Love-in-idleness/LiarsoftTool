@@ -2,11 +2,10 @@
 
 [中文](RSCOMP_MEDIA_AUDIT.zh.md) | [English](RSCOMP_MEDIA_AUDIT.en.md) | [Русский](RSCOMP_MEDIA_AUDIT.ru.md) | [日本語](RSCOMP_MEDIA_AUDIT.ja.md)
 
-形式と特定の原プログラムに関する開発資料です。EXE 編集は明示的に有効にする[実験的機能](EXE_EDITOR.ja.md)です。対応する操作はエディターの解析結果で確認してください。
+[ドキュメント一覧へ戻る](README.ja.md) · [メイン README](../README.ja.md)
 
-[文書一覧](README.ja.md) · [利用ガイド](../README.ja.md)
-
-二版のコンパイラーの命令配置を扱います。メディアのデコードとは別です。ハッシュ、PE import/export、文字列、対象逆アセンブルを静的検査し、DLL はロード・実行していません。
+> [!NOTE]
+> 2 種類の `RsComp.dll` におけるメディア命令配置およびメディアデコードとの違いを記録した静的解析資料です（ハッシュ、PE インポート／エクスポート、文字列、部分逆アセンブルのみ実施し、DLL はロード・実行していません）。結論は以下のビルドに限定されます。
 
 ## サンプル
 

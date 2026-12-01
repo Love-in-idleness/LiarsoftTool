@@ -1,36 +1,63 @@
-# TSC diagnostics interface
+# TSC diagnostics and inspection API
 
 [中文](TSC_DIAGNOSTICS.zh.md) | [English](TSC_DIAGNOSTICS.en.md) | [Русский](TSC_DIAGNOSTICS.ru.md) | [日本語](TSC_DIAGNOSTICS.ja.md)
 
-[Documentation](README.en.md)
+[Back to documentation index](README.en.md) · [TSC opcode reference](GSC_OPCODE_REFERENCE.en.md)
 
-For editor and tool authors. User commands and options are documented by `liarsofttool -h`.
+Reference for editor and tooling developers integrating with LiarsoftTool's compiler-backed validation and structured document parsing. External tools should not re-implement a separate TSC parser or compiler. Run `liarsofttool -h` for user-facing CLI flags.
 
-`--check-tsc` runs the same compiler in memory without writing GSC. It accepts multiple inputs and currently reports
-one error per failing file. Exit status is 0 on success, 1 on errors. Specify the target encoding with `-e` (`auto` is not accepted);
-output, conversion and update-check options cannot be combined with checking.
+## Validation (`--check-tsc`)
 
-`--diagnostics=json` writes to stdout:
+`--check-tsc` invokes the built-in TSC compiler in memory without writing `.gsc` output:
+
+- Accepts one or more files; currently reports the first error per file.
+- Requires an explicit target encoding via `-e` (`auto` is rejected) and cannot be combined with output paths, conversion options, or update checks.
+- **Exit codes**: `0` when all inputs pass; `1` on diagnostics or CLI invocation errors. Invocation errors are written to stderr and do not guarantee JSON output.
+
+### JSON diagnostics (`--diagnostics=json`)
+
+Writes diagnostics to stdout (`diagnostics` is an empty array when valid):
 
 ```json
 {"diagnostics":[{"file":"scene.tsc","severity":"error","message":"line 3: unknown command: missing","line":3,"column":null}]}
 ```
 
-Valid inputs produce an empty `diagnostics` array. Lines are one-based; file-level errors or unknown locations use `null`.
-Precise columns are not reported: `column` is `null`, so editors should mark the whole line.
-Invalid CLI arguments use stderr and exit 1; JSON is not guaranteed for invocation errors.
+| Field | Type | Description |
+| --- | --- | --- |
+| `file` | `string` | Input file path |
+| `severity` | `string` | Diagnostic severity (for example `"error"`) |
+| `message` | `string` | Full diagnostic message |
+| `line` | `number \| null` | 1-based source line, or `null` for whole-file / unlocated errors |
+| `column` | `null` | Exact column is not currently reported; editors should highlight the entire line |
 
-C++ callers use `checkTsc(text, encoding)`, declared in `include/gsc_decompiler.h`.
-Checking and compilation share syntax, operand layouts and encoding rules; do not maintain another compiler in the editor.
+### C++ API
 
-## Graph editor document interface
+Call `liarsoft::checkTsc(text, encoding)` in [include/gsc_decompiler.h](../include/gsc_decompiler.h), returning `std::vector<TscDiagnostic>` (`line == 0` denotes a whole-file diagnostic).
 
-`--inspect-tsc` accepts one file, or `-` for UTF-8 stdin, and always produces JSON.
-It shares compiler syntax validation, without target-encoding restrictions or GSC writes. Exit codes are 0/1.
-Protocol `version: 1` returns `byteFormat`, `schema`, `lines` and `diagnostics`.
-Lines contain `kind`, `line`, `start`, `end`, `opcode`, `tokens`; tokens contain decoded `value`,
-`quoted`, `role` and source ranges. Ranges are zero-based, half-open UTF-8 byte offsets, including quotes,
-not UTF-16 columns. Line ranges include original line endings. Errors may leave partial records:
-keep the source and disable graphical mutation. Roles distinguish commands, labels, targets, strings,
-expressions and numbers. Known layouts with unknown semantics retain their opcode.
-C++ callers use `inspectTsc(text)`. Report an upgrade requirement for older tools instead of using another parser.
+## Structured inspection (`--inspect-tsc`)
+
+`--inspect-tsc` takes a single file path or `-` to read UTF-8 text from stdin and always emits JSON (protocol `version: 1`):
+
+- Reuses compiler syntax validation without target-encoding restrictions and writes no `.gsc` file.
+- **Exit codes**: `0` on success, `1` on error.
+- On syntax errors, only partial line records may be returned; callers must preserve the original source text and disable visual edits.
+- Older LiarsoftTool versions do not implement this protocol; editors should prompt users to upgrade rather than falling back to a custom parser.
+
+### Response structure
+
+| Level | Fields | Description |
+| --- | --- | --- |
+| Root | `version` | Protocol version (`1`) |
+| Root | `byteFormat`, `schema` | Detected container byte format and instruction schema |
+| Root | `lines` | Ordered array of parsed source lines |
+| Root | `diagnostics` | Array of syntax diagnostics |
+| Line (`lines[]`) | `kind`, `line`, `start`, `end`, `opcode`, `tokens` | Line range includes the original line break; known layouts with unknown semantics retain `opcode` |
+| Token (`tokens[]`) | `value`, `quoted`, `role`, `start`, `end` | `value` is decoded; `role` distinguishes commands, labels, target references, strings, expressions, and numbers |
+
+### Offset convention
+
+Every `start` / `end` pair is a **zero-based, half-open UTF-8 byte offset** in the source (including quotes)—**not** a UTF-16 code unit or column index.
+
+### C++ API
+
+Call `liarsoft::inspectTsc(text)` in [include/gsc_decompiler.h](../include/gsc_decompiler.h), returning `TscDocument`.

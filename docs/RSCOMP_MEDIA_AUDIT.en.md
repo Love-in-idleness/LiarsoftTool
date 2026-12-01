@@ -2,12 +2,10 @@
 
 [中文](RSCOMP_MEDIA_AUDIT.zh.md) | [English](RSCOMP_MEDIA_AUDIT.en.md) | [Русский](RSCOMP_MEDIA_AUDIT.ru.md) | [日本語](RSCOMP_MEDIA_AUDIT.ja.md)
 
-This developer reference describes file formats and the identified native samples. EXE editing is an explicitly enabled [experimental feature](EXE_EDITOR.en.md); the editor reports the supported operations.
+[Back to documentation index](README.en.md) · [Main README](../README.en.md)
 
-[Documentation](README.en.md) · [User guide](../README.en.md)
-
-Two compiler versions' command layouts, distinct from media decoding. Static checks of these builds:
-hashes, PE imports/exports, strings and targeted disassembly; DLLs were not loaded or executed.
+> [!NOTE]
+> Static-analysis record of media command layouts across two `RsComp.dll` builds (hashes, PE imports/exports, strings, and targeted disassembly; DLLs were never loaded or executed). Conclusions apply only to the listed builds.
 
 ## Samples
 

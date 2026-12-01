@@ -2,11 +2,10 @@
 
 [中文](JEANNE_KAGEROU_ENGINE_AUDIT.zh.md) | [English](JEANNE_KAGEROU_ENGINE_AUDIT.en.md) | [Русский](JEANNE_KAGEROU_ENGINE_AUDIT.ru.md) | [日本語](JEANNE_KAGEROU_ENGINE_AUDIT.ja.md)
 
-形式と特定の原プログラムに関する開発資料です。EXE 編集は明示的に有効にする[実験的機能](EXE_EDITOR.ja.md)です。対応する操作はエディターの解析結果で確認してください。
+[ドキュメント一覧へ戻る](README.ja.md) · [メイン README](../README.ja.md)
 
-[文書一覧](README.ja.md) · [利用ガイド](../README.ja.md)
-
-字体、LWG 名、メディアの静的解析です。原本は起動・変更せず、確認済みの字体機械語形状と LWG 名処理のみ共通変換器に追加しました。
+> [!NOTE]
+> フォント、LWG 名、メディア経路の静的解析記録です（原本は起動・変更せず、確認済みのフォント呼び出し形状と LWG 名処理のみ共通変換器に追加）。結論は以下のビルドに限定されます。EXE 編集は明示的に有効にする[実験的機能](EXE_EDITOR.ja.md)であり、対応操作はエディターの解析結果で確認してください。
 
 ## 対象
 

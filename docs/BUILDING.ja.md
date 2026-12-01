@@ -1,25 +1,29 @@
-# ビルドとパッケージ
+# ビルドとパッケージング
 
 [中文](BUILDING.zh.md) | [English](BUILDING.en.md) | [Русский](BUILDING.ru.md) | [日本語](BUILDING.ja.md)
 
-[メインガイド](../README.ja.md)
+[ドキュメント一覧へ戻る](README.ja.md) · [メイン README](../README.ja.md)
 
-コマンドはリポジトリ直下で実行します。CMake 3.10+、C++17 コンパイラー、WebP、
-Vorbis/Ogg、uchardet 静的ライブラリ、libcurl 7.85+ が必要で、Unix では iconv も使います。
-GUI には GTK4 4.10+、libadwaita 1.5+、gettext、pkg-config、
-音声プレビューには GTK メディアバックエンドと GStreamer base/good プラグインが必要です。
+すべてのコマンドはリポジトリのルートディレクトリで実行します。ビルド依存はビルド環境のみに必要であり、配布バイナリの利用者が開発環境を入れる必要はありません。
 
-## 自動ビルド
+## 前提依存と CMake オプション
 
-[GitHub Actions](../.github/workflows/ci.yml) は push、pull request、手動実行で Linux の
-CLI・GUI・runtime、Windows x64 の本体、Windows x86 の runtime をビルド・検査します。
-32-bit runtime はゲームモジュールあり・なしの両方を検査します。生成したテストデータを使い、
-ゲームの実行やゲーム素材のアップロードは行いません。Release は自動公開しません。
-結果とログはリポジトリの Actions ページを参照してください。
+| 対象 | 必要な依存 |
+| --- | --- |
+| コア / CLI | CMake 3.10+、C++17 コンパイラ、WebP、Vorbis/Ogg、静的 `uchardet`、`libcurl` 7.85+（Unix では追加で `iconv`） |
+| GUI（追加） | GTK4 4.10+、libadwaita 1.5+、`gettext`、`pkg-config` |
+| 音声プレビュー（追加） | GTK メディアバックエンド、GStreamer `base` / `good` プラグイン |
+| テスト（追加） | `libvorbisenc`（Linux のヘッドレス GUI テストには `xvfb-run`・`xgettext`・`msgcmp` も必要） |
+
+| CMake オプション | 既定値 | 説明 |
+| --- | --- | --- |
+| `BUILD_GUI` | `ON` | GTK4/libadwaita GUI をビルドします。`OFF` にすると CLI のみビルドし GUI 依存を省けます |
+| `BUILD_TESTING` | `ON` | CTest テストターゲットをビルド・登録します |
+| `BUILD_RUNTIME` | `OFF` | 主プロジェクト内で共有 RScript Runtime モジュールとテストを有効にします |
 
 ## Linux
 
-Debian / Ubuntu（パッケージの版が上記の要件を満たすこと）：
+Debian / Ubuntu（上記最低バージョンを満たすパッケージリポジトリを使用）：
 
 ```bash
 sudo apt install build-essential cmake pkg-config libwebp-dev libvorbis-dev libogg-dev libuchardet-dev libcurl4-openssl-dev libgtk-4-dev libadwaita-1-dev gettext gstreamer1.0-plugins-base gstreamer1.0-plugins-good
@@ -28,13 +32,11 @@ cmake --build build -j2
 ctest --test-dir build --output-on-failure
 ```
 
-プログラムは `build/liarsofttool` と `build/liarsofttool-gui` です。
-CLI のみなら設定時に `-DBUILD_GUI=OFF` を追加し、GUI とプレビューの依存を省けます。
-開発環境はビルド側に必要なもので、配布バイナリの利用者に一式を要求するものではありません。
+生成されるバイナリは `build/liarsofttool` と `build/liarsofttool-gui` です。CLI のみビルドする場合は構成時に `-DBUILD_GUI=OFF` を指定します。
 
-## MSYS2 UCRT64
+## Windows（MSYS2 UCRT64）
 
-MSYS2 の UCRT64 ターミナルで依存ライブラリを導入し、リポジトリのルートで実行します。
+MSYS2 の **UCRT64** ターミナルで依存を導入し、リポジトリルートで実行します。
 
 ```bash
 pacman -S mingw-w64-ucrt-x86_64-{gcc,cmake,make,pkgconf,libadwaita,gettext-tools,libwebp,libvorbis,libogg,uchardet,curl,gstreamer,gst-plugins-base,gst-plugins-good}
@@ -43,28 +45,31 @@ cmake --build build -j2
 bash tools/bundle_windows.sh build build/windows-bundle /ucrt64
 ```
 
-パッケージの出力先は存在しないディレクトリにしてください。`windows-bundle` はランタイムをまとめる中間ディレクトリです。`bin/liarsofttool-gui.exe` で動作を確認できます。音声プレビュー用の GStreamer プラグインとスキャナーを GTK と一緒に残してください。
+- 出力先 `build/windows-bundle` は事前に存在していない必要があります。
+- `windows-bundle` は中間ランタイムディレクトリです。中の `bin/liarsofttool-gui.exe` を直接起動して動作確認できます。
+- 音声プレビューには GStreamer プラグインとスキャナーが必要なため、GTK ランタイムと一緒に残してください。
+- CLI のみビルドする場合は `-DBUILD_GUI=OFF` を指定します。GTK4/libadwaita と `bundle_windows.sh` は不要です。
 
-CLI のみなら構成時に `-DBUILD_GUI=OFF` を指定します。GTK4/libadwaita は不要で、GUI 用パッケージスクリプトは使用しません。
+## Windows 単一 EXE パッケージ
 
-## Windows の単一 EXE 配布
-
-[Enigma Virtual Box](https://www.enigmaprotector.com/en/downloads.html) を導入し、Python 3.9+ と GNU objdump で中間ディレクトリを CLI・GUI 別々にパッケージ化します。利用者側に封入ツールは不要です。
+[Enigma Virtual Box](https://www.enigmaprotector.com/en/downloads.html)、Python 3.9+、GNU `objdump` を使い、上記中間ディレクトリを CLI・GUI 別の単一 EXE へパッケージします（利用者の PC にパッカーは不要です）。
 
 ```bash
 python tools/pack_windows.py build/windows-bundle build/windows-single "C:/Program Files/Enigma Virtual Box/enigmavbconsole.exe"
 python tests/test_windows_pack.py
 ```
 
-出力先は新規ディレクトリにします。`liarsofttool.exe` と `liarsofttool-gui.exe` を個別に配布し、両方をまとめた ZIP は作りません。圧縮と GUI のメディア子プロセス対応を有効にし、CLI は自分の依存ライブラリのみ封入します。
+- 出力先 `build/windows-single` は事前に存在していない必要があります。
+- `liarsofttool.exe` と `liarsofttool-gui.exe` は個別に配布し、ZIP にまとめません。
+- ファイル圧縮と GUI メディアサブプロセス対応が有効化され、CLI には自身に必要な DLL のみ含まれます。
+- パッケージ化後は EXE 生成の確認だけでなく、変換・4 言語 UI・画像表示・音声再生を必ず検証してください。
+- Linux ホストでも Wine が入っていれば同じスクリプトを利用できます（パスは `winepath` で変換されます）。
 
-EXE の生成確認だけでなく、変換、GUI の四言語、設定保存、画像・音声プレビューを検証してください。Linux からの実行には Wine が必要です。Windows パスは `winepath` で変換します。
+## Linux からの Windows クロスビルド
 
-## Linux からクロスビルドする
+Windows ターゲット用の WebP、Vorbis/Ogg、静的 `uchardet`、`libcurl` 7.85+、および MinGW ツールチェーンを用意し、`CMAKE_PREFIX_PATH` または対応する CMake 変数で指定してください（Linux ホストのライブラリをリンクしないこと）。
 
-Windows 用 WebP、Vorbis/Ogg、uchardet の静的ライブラリ、libcurl 7.85 以降と MinGW を用意します。`CMAKE_PREFIX_PATH` または CMake の各ライブラリ変数で対象ライブラリを指定し、Linux ホスト用ライブラリをリンクしないでください。
-
-CLI の例:
+CLI ビルド例：
 
 ```bash
 cmake -S . -B build/win -DCMAKE_BUILD_TYPE=Release \
@@ -74,11 +79,22 @@ cmake -S . -B build/win -DCMAKE_BUILD_TYPE=Release \
 cmake --build build/win -j2
 ```
 
-GUI には同じ ABI の GTK4/libadwaita 開発ファイルと pkg-config 設定も必要です。UCRT64 と MINGW64、異なるスレッドモデルなどを混在させないでください。
+- GUI のクロスビルドには、一致する Windows 用 GTK4/libadwaita 開発ライブラリと `pkg-config` 設定も必要です。
+- コンパイラと全ライブラリでターゲット・ランタイム・スレッドモデルを統一し、UCRT64 と MINGW64 を混在させないでください。
 
-## 任意のランタイム
+## オプション：RScript Runtime
 
-ランタイムは変換器と同じ主ブランチで管理し、通常のビルドには含めません。
-主プロジェクトの設定に `-DBUILD_RUNTIME=ON` を追加すると共通ランタイムとテストを有効にできます。
-Windows ローダーと機能 DLL は独立してビルドすることもできます。
-依存関係とコマンドは [RScript Runtime](../runtime/README.ja.md#ビルドと確認)を参照してください。
+RScript Runtime は主ブランチで変換器とともに管理されており、既定ビルドには含まれません。
+
+- 主プロジェクト構成時に `-DBUILD_RUNTIME=ON` を指定すると、共有ランタイムとテストが有効になります。
+- 32 ビット Windows ローダーと機能 DLL は GTK や libcurl なしで単独ビルドできます。手順は [RScript Runtime：ビルドと検証](../runtime/README.ja.md#ビルドと検証)を参照してください。
+
+## 自動ビルド（CI）
+
+[GitHub Actions](../.github/workflows/ci.yml) はプッシュ、プルリクエスト、手動実行時に以下をビルド・テストします。
+
+- Linux x64 の CLI、GUI、および共有ランタイム
+- Windows x64 の CLI と GUI（MSYS2 UCRT64）
+- Windows x86（32 ビット）ランタイム（ゲームモジュール有効／無効の両構成）
+
+テストは生成フィクスチャのみを使用し、実ゲームの起動やゲーム素材のアップロードは行いません。リリース公開は自動化していません。実行ログはリポジトリの Actions ページで確認できます。

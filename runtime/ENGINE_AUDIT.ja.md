@@ -1,101 +1,96 @@
-# RScript Runtime エンジンの根拠
+# RScript Runtime 逆アセンブル根拠
 
 [中文](ENGINE_AUDIT.zh.md) | [English](ENGINE_AUDIT.en.md) | [Русский](ENGINE_AUDIT.ru.md) | [日本語](ENGINE_AUDIT.ja.md)
 
-[利用ガイド](README.ja.md) · [DLL インターフェース](SDK.ja.md)
+[使用ガイド](README.ja.md) · [DLL 開発ガイド](SDK.ja.md) · [ドキュメント一覧](../docs/README.ja.md)
 
 ## 範囲
 
-ファイルとGDIはPE import名、禁則は完全な共通分類器で接続します。ゲーム名・EXE whitelist・固定アドレスは使いません。Forest/SevenBridgeは共通経路の検証サンプルです。以下のアドレスは選択条件でなく根拠で、import-slot RVA以外はpreferred baseのVAです。専有DLLコードやゲーム資産は含みません。
+ファイル I/O と GDI API は PE のインポート名で解決し、禁則処理は共通の文字分類器パターン全体を認識して接続します。いずれもゲーム名、EXE ハッシュのホワイトリスト、固定アドレスには依存しません。`Forest` と `SevenBridge` は共通ファイル・テキスト経路の検証用標本です。以下に記載するアドレスは実行時の選択条件ではなく解析根拠であり、インポートスロット RVA と明記した箇所を除き、優先ロードベース基準の VA です。専有 DLL のコードやゲーム素材はリポジトリに含めていません。
 
 ## 調査ファイル
 
 | ファイル | SHA-256 |
 | --- | --- |
-| Forest.exe | `8eb71d07304d362ec26cc47d93c6ef5854b5acadd7c9fe941755ad50820a3e56` |
-| SBridge_jp.exe | `c7d5fc38cf0c354a61d056b607cf1367b2529557e9e0407d0b0fdf12771b35e3` |
-| CodeXRScript/OC patch RsComp.dll | `6c65c3545a559b6e4a01d54fdb2f57ad4e605b27dc73959cde18bd3468f3cb30` |
-| UBAI RsComp.dll | `0b1c3cdfc1587f576c30c09b3faa329e88e18fdaddfc0655d1ad398c1654a6a9` |
-| Albatross rsinit.dll | `43499ada89a18735707c0e33d9a9bb585022e8e1b9b93e562a5e41bbb8340eb6` |
+| Forest `Forest.exe` | `8eb71d07304d362ec26cc47d93c6ef5854b5acadd7c9fe941755ad50820a3e56` |
+| SevenBridge `SBridge_jp.exe` | `c7d5fc38cf0c354a61d056b607cf1367b2529557e9e0407d0b0fdf12771b35e3` |
+| CodeXRScript／OC パッチ `RsComp.dll` | `6c65c3545a559b6e4a01d54fdb2f57ad4e605b27dc73959cde18bd3468f3cb30` |
+| UBAI `RsComp.dll` | `0b1c3cdfc1587f576c30c09b3faa329e88e18fdaddfc0655d1ad398c1654a6a9` |
+| Albatross `rsinit.dll` | `43499ada89a18735707c0e33d9a9bb585022e8e1b9b93e562a5e41bbb8340eb6` |
 
-RsComp二版は32-bit、Compile exportのRVAは0x124e/0x7090。Forestは0x412eb0で装入、0x4135f0で四引数call。結果はengine objectへ渡り、独立input/outputファイルAPIではありません。コンパイラーだけで画像・音声・Unicodeを制御できないため、万能RsComp交換とせず別hostと任意DLLを採用します。
+2 種類の `RsComp.dll` はいずれも 32 ビット PE で、`Compile` をそれぞれ RVA `0x124e` と `0x7090` でエクスポートしています。`Forest` は `0x412eb0` でコンパイラを読み込み、`0x4135f0` で 4 引数呼び出しをラップしていますが、コンパイル結果はエンジン内部オブジェクトへ渡されるため、独立した「入力ファイル名 → 出力ファイル名」API ではありません。また画像・音声・Unicode 描画を単独で制御できないため、汎用 `RsComp.dll` 置換ではなく独立ホストと任意 DLL 構成を採用しています。
 
-## Forest ファイル経路
+## Forest のファイル経路
 
-| 位置 | 動作・条件 |
+| 位置 | 挙動と実装上の制約 |
 | --- | --- |
-| 0x4247c0 | CFileでlooseを先に試し、次にarchive |
-| 0x42a970 | read-only CreateFileA、OPEN_EXISTING |
-| 0x42ab20 /0x42ab80 /0x42abe0 | read/seek/size |
-| 0x413200 | %s/%04d.gsc、28-byte headerと各section |
-| 0x428260 /0x4288d0 | LIM/WCG名を作り、要求でdecoderを選ぶ |
-| 0x424b50 | LWG部品 |
+| `0x4247c0` | 先に `CFile` で非梱包ファイルを試し、失敗後にアーカイブ経路へ移行 |
+| `0x42a970` | `CFile` が読み取り専用・`OPEN_EXISTING` で `CreateFileA` を呼び出し |
+| `0x42ab20`／`0x42ab80`／`0x42abe0` | `CFile` の読み込み・シーク・サイズ取得 |
+| `0x413200` | `%s\\%04d.gsc` としてスクリプトを開き、28 バイトヘッダーと各セクションを読み込み |
+| `0x428260`／`0x4288d0` | LIM／WCG のパスを生成し、要求パスによってデコーダーを決定 |
+| `0x424b50` | LWG コンポーネントを開く |
 
-五importのRVA:
+この Forest 標本における 5 つのファイルインポートスロット位置：
 
-| API | RVA |
+| Windows API | RVA |
 | --- | --- |
-| CreateFileA | 0x59098 |
-| ReadFile | 0x5907c |
-| SetFilePointer | 0x590c8 |
-| GetFileSize | 0x590cc |
-| CloseHandle | 0x5909c |
+| `CreateFileA` | `0x59098` |
+| `ReadFile` | `0x5907c` |
+| `SetFilePointer` | `0x590c8` |
+| `GetFileSize` | `0x590cc` |
+| `CloseHandle` | `0x5909c` |
 
-対応overrideはメモリーファイル、それ以外は原APIでloose/XFLを処理。process全体のNT hookではありません。LIM要求にWCGを改名して返してはいけません。Forestはlegacy-28ですが、他engineのmodern-36を拒否する理由にはなりません。TSC metadataを保持し、参照GSC headerがあれば比較します。ゲーム名からheader長を選びません。画像・音声・LWG・TSCは既存coreと共通.meta.xml readerを再利用します。
+差し替えに一致した場合のみメモリファイルを返し、未一致時は元の API を呼び出してゲーム側の非梱包／XFL 処理に委ねます。プロセス全体の NT ファイル API はフックしません。LIM 要求には必ず LIM バイト列を返す必要があり、拡張子変更だけでは代替できません。`Forest` の元スクリプトは `legacy-28` ですが、それを理由に他エンジンの `modern-36` を拒否してはいけません。ランタイムは TSC 自身の形式を維持しつつ、元の非梱包またはアーカイブ GSC が見つかる場合はヘッダー長を照合します（ゲーム名からヘッダー長を推測しません）。画像・音声・LWG・TSC 変換は共通コアと共通 `.meta.xml` リーダーを再利用します。
 
-## SevenBridge 比較
+## SevenBridge との対照
 
-| 動作 | VA / import RVA |
+| 挙動 | VA / インポート RVA |
 | --- | --- |
-| loose優先、次archive | 0x427c30→0x42e020/0x42e760 |
-| GSC | 0x415a60、9DWORD、modern-36 |
-| LIM/WCG/LWG | 0x42b910 /0x42bf80 /0x4281f0 |
-| file import | open0x5f098/read0x5f080/seek0x5f0e0/size0x5f0e4/close0x5f09c |
-| DBCS parser | 0x43dad0、0x43db76でlead<<8 OR trail |
-| GDI glyph | 0x44adf0、GetGlyphOutlineA |
-| CRT codepage | 0x44d444→0x44d5f1→GetACP |
+| 非梱包優先・失敗後アーカイブ | `0x427c30 → 0x42e020 / 0x42e760` |
+| GSC 読み込み | `0x415a60`（9 DWORD 連続読み込み、`modern-36`） |
+| LIM / WCG / LWG 要求 | `0x42b910` / `0x42bf80` / `0x4281f0` |
+| ファイルインポート | open `0x5f098`、read `0x5f080`、seek `0x5f0e0`、size `0x5f0e4`、close `0x5f09c` |
+| 2 バイト文字解析 | `0x43dad0`（`0x43db76` で `lead << 8 \| trail` を構成） |
+| GDI グリフ経路 | `0x44adf0`（`GetGlyphOutlineA` 呼び出し） |
+| CRT コードページ初期化 | `0x44d444 → 0x44d5f1 → GetACP` |
 
-アドレスとheaderは違っても同期file protocolは共通です。同じFiles/Resources/Unicodeを使い、専用DLLを追加しません。imports.cppは普通importを解析し、API不足とhook競合を拒否。FindFirstFileAはセーブ/ディレクトリ用途で資源事前探索ではなく、MCI動画は迂回します。
+2 つの標本でアドレスや GSC ヘッダー長は異なるものの、同期ファイル読み込み・シーク・クローズのプロトコルは共通です。そのため SevenBridge 専用 DLL は作らず、同一の Files／Resources／Unicode DLL を使用します。通常の PE インポート表は `imports.cpp` で解析し、必須 API の欠損や既存フック競合は明示エラーとします。SevenBridge の `FindFirstFileA` はセーブ／ディレクトリ作成用途でありリソース事前探索ではなく、MCI 動画も共通差し替え経路を通過しません。
 
 ## Unicode 接続
 
-Forest parser0x438790は一/二byteを歩き、0x438836–0x438842で16-bit字、0x438866で二byte進行。0x4453e0/0x445760/0x445ab0/0x445e70付近はANSI GDIで、UTF-8を直接渡すと分断します。ファイル符号化の変更だけでは不十分です。
+`0x438790` のテキスト解析器は 1 バイト／2 バイト単位で走査し、`0x438836–0x438842` で 16 ビット文字値を組み立て、`0x438866` で 2 バイト進みます。`0x4453e0`・`0x445760`・`0x445ab0`・`0x445e70` 付近のグリフ経路は ANSI GDI を呼び出します。UTF-8 バイト列をそのまま渡すと文字境界が崩れるため、ファイル文字コードの変更だけでは対応できません。
 
-0x44880cはCRT表0x48fa00、0x44bfb8は初期化、0x44c165はGetACP。Unicodeはゲーム自身の名前付きGetACPを932にし、日本語外環境でも二byteIDを使います。IsDBCSLeadByteExのシステム既定要求も932、明示された別pageは保持。Windows全体や別moduleのGetACPは変更しません。
+`0x44880c` は静的 CRT の分類表 `0x48fa00` を参照し、`0x44bfb8` が `0x44c165` 経由で `GetACP` を呼んで初期化します。そのため Unicode モジュールはゲーム本体の `GetACP` インポートを `932` に固定し、非日本語環境でも内部 2 バイト番号を正しく識別させます。`IsDBCSLeadByteEx` に対するシステム既定コードページ指定も `932` へ固定し、明示された他コードページはそのまま維持します。Windows 全体のロケールや他モジュールの `GetACP` は変更しません。
 
-命令・制御符を保持し、CP932で無損失往復できる字は原bytes、他BMP字はCP932 F0–F9の安定IDへ。描画はIDを実Unicodeへ戻します。
+ランタイムは元の命令とテキスト制御符を保持し、CP932 で無損失往復できる文字は元のバイト列を使用します。それ以外の BMP 文字は CP932 ユーザー定義領域 `F0–F9` の安定した番号へ割り当て、描画時に元の Unicode 文字へ復元します。
 
-| 原import | RVA | mapping後 |
+| 元インポート | RVA | マッピング文字の代替先 |
 | --- | --- | --- |
-| GetGlyphOutlineA | 0x59038 | GetGlyphOutlineW |
-| TextOutA | 0x59024 | TextOutW |
-| GetTextExtentPoint32A | 0x5903c | GetTextExtentPoint32W |
+| `GetGlyphOutlineA` | `0x59038` | `GetGlyphOutlineW` |
+| `TextOutA` | `0x59024` | `TextOutW` |
+| `GetTextExtentPoint32A` | `0x5903c` | `GetTextExtentPoint32W` |
 
-未mappingは原ANSI。原script/EXE使用IDは予約。script提供前にuser dataへ辞書を安全書込し、再起動・セーブ・履歴で安定させます。文字を?に置換する処理ではありません。ただし追加BMP最大1880から既使用分を引き、補助平面・一般複雑塑形は未対応です。
+未マッピング文字は元の ANSI API をそのまま呼び出します。元スクリプトおよび EXE が既に使用しているユーザー定義番号は予約され、スクリプト提供前にユーザーデータ領域へ辞書を安全に書き出すことで、再起動やセーブ・履歴をまたいでも番号が変わらないようにします。表現不能文字を `?` へ置換する処理ではありませんが、完全な Unicode 組版エンジンでもありません（追加 BMP 文字の上限は 1880 枠から既存使用分を差し引いた数であり、補助面および複雑な文字シェイピングは非対応）。
 
 ## UTF-8 禁則
 
-SevenBridge0x43e450は描画後layout配列に0普通/1行頭禁止/2行末禁止を記入。0x43e540–0x43e798がSIを比較し、0x43e7cc/0x43e7b3へ合流、普通0x43e79a。
+SevenBridge の `0x43e450` は描画後に文字種別をレイアウト配列へ書き込みます（`0`＝通常、`1`＝行頭禁止、`2`＝行末禁止）。`0x43e540–0x43e798` が `SI` を比較し、それぞれ `0x43e7cc`・`0x43e7b3` へ合流し、通常経路は `0x43e79a` です。
 
-[kinsoku_match.cpp](../src/kinsoku_match.cpp)はASCII/CP932全比較群、条件分岐、共通targetを確認し、即値型とMOV EAX/CMP SI,AX型を扱います。process内bridgeはstack整列、register/flags/FPU/SIMD保存、glyph tokenからUnicode復元、[kinsoku.json](kinsoku.json)分類。単字へ戻せないnative packed値は元分類を維持。認識できなければUnicode初期化失敗。ディスクEXEやTSC改行は変えません。
+[kinsoku_match.cpp](../src/kinsoku_match.cpp) は完全な ASCII／CP932 比較群、条件分岐、合流先を検証し、即値比較型と `MOV EAX / CMP SI, AX` 型の両方に対応します。プロセス内ブリッジはスタック整列とレジスタ・フラグ・FPU/SIMD 状態の保存を行ったうえで、グリフ番号から Unicode 文字を復元し、[kinsoku.json](kinsoku.json) に従って分類します。単一文字として復号できない固有のパック値は元の判定を維持します。分類器を認識できない場合は Unicode の有効化を拒否します。ディスク上の EXE は書き換えず、TSC にも改行を挿入しません。
 
-これは文字別の始終禁則で、[Unicode UAX #14](https://www.unicode.org/reports/tr14/)全体ではありません。新形状は共有認識器とテストを拡張し、ゲームアドレス表を増やしません。
+これはカスタマイズ可能な行頭・行末文字禁則であり、完全な [Unicode UAX #14](https://www.unicode.org/reports/tr14/) ではありません。新しい機械語形状への対応はゲームアドレス表ではなく共通認識器と回帰テストの拡張で行います。
 
-## Albatross DLL から分かること
+## Albatross DLL からの知見と境界
 
-rsinit.dllはOpenGL export361個、埋込resource、runtime hookを持ちます。0x623af440初期化はNT file、0x623b15e0はwindow/font/module寿命も扱います。0x623af370/0x623af750はcharset0x86固定で、GB2312経路であってUTF-8対応ではありません。0x623b45f0は保護変更とtrampolineを作ります。
+調査した `rsinit.dll` は 361 個の OpenGL エクスポート、埋め込みリソース、ランタイムフックを備えています。`0x623af440` の初期化経路は NT ファイル API に接続し、`0x623b15e0` はウィンドウ・フォント・モジュール寿命も扱います。`0x623af370`／`0x623af750` のフォント置換は文字セット `0x86` を強制する GB2312 経路であり、UTF-8 対応ではありません。`0x623b45f0` はメモリ保護変更とトランポリン生成を行うフック補助関数です。
 
-DLLでディスクEXEを書かず資源・window・textを変更できる証拠ですが、版横断互換を証明しません。新engineにはcall規約、構造、描画の確認が必要。選択の参考にしただけで、専有実装はコピーせず依存もしません。
+これらの観察は、ディスク EXE を改変せずに DLL でリソース・ウィンドウ・文字経路を変更できる裏付けにはなりますが、1 つの DLL が版をまたいで汎用動作する証明にはなりません。新しいエンジンごとに呼び出し規約・データ配置・描画経路を確認する必要があります。本実装は方針選定の参考にしたのみで、専有実装の複製や依存は一切ありません。
 
-## 検証方法と範囲
+## 検証方法と境界
 
-共通テストは優先順位、壊れた置換素材を下位へ戻さないこと、パス境界、部品配置、
-入力の非変更、字形辞書を対象とします。[ビルド手順](README.ja.md#ビルドと確認)でテストを有効化し、自分のビルド先で CTest を実行します。
+共通テストはリソース優先順位、破損ファイルの無フォールバック、パス境界、部品レイアウト、入力非改変、グリフ辞書を検証します。[ビルドと検証](README.ja.md#ビルドと検証)の手順でテストを有効にし、ビルドディレクトリで CTest を実行してください。
 
-Windows／Wine では入口前の読込、ABI、初期化失敗時の復旧、ファイル API、Unicode GDI も確認します。
-合成 import 表は実エンジンの確認を代替しません。新しいゲームは独立コピーで起動、タイトル、
-置換素材、文字を確認し、その後に全ルート、旧セーブ、フォント、DLL の組合せを調べます。
+Windows／Wine 検証ではさらに、エントリポイント前のロード、ABI、初期化失敗時のロールバック、ファイル API、Unicode GDI 描画を確認します。合成インポート表のテストは実エンジンの検証を代替しません。新しいゲームでは独立コピーで起動・タイトル・差し替え素材・文字表示を確認したうえで、全ルート・旧セーブ・フォント・DLL 組合せを検証してください。
 
-手動確認は [game_smoke.cpp](tests/game_smoke.cpp) を参照してください。
-自分で作成・照合した子プロセスだけを終了し、既定の CTest には含めず、ゲーム素材も同梱しません。
-静的解析、自動テスト、Wine は Windows 実機での受入確認を代替しません。
+手動検証入口は [game_smoke.cpp](tests/game_smoke.cpp) にあります。自身で起動・照合した子プロセスのみを終了し、既定の CTest には含めず、ゲーム素材も同梱しません。静的解析・自動テスト・Wine 検証はいずれもネイティブ Windows 実機での受入確認を代替しません。

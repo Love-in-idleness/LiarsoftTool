@@ -2,12 +2,10 @@
 
 [中文](KHIME_ALBATROSS_ENGINE_AUDIT.zh.md) | [English](KHIME_ALBATROSS_ENGINE_AUDIT.en.md) | [Русский](KHIME_ALBATROSS_ENGINE_AUDIT.ru.md) | [日本語](KHIME_ALBATROSS_ENGINE_AUDIT.ja.md)
 
-This developer reference describes file formats and the identified native samples. EXE editing is an explicitly enabled [experimental feature](EXE_EDITOR.en.md); the editor reports the supported operations.
+[Back to documentation index](README.en.md) · [Main README](../README.en.md)
 
-[Documentation](README.en.md) · [User guide](../README.en.md)
-
-Static evidence for fonts, archives, images and audio. Originals were read, not run or modified;
-conversion results went to temporary directories. Conclusions apply only to the specified builds.
+> [!NOTE]
+> Static-analysis record for fonts, archives, images, and audio (originals were read-only and never run or modified; conversion outputs went to temporary directories); conclusions apply only to the specified builds. EXE editing is an explicitly enabled [experimental feature](EXE_EDITOR.en.md); the editor reports supported operations.
 
 ## File identity
 

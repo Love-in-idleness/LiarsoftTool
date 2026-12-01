@@ -2,29 +2,28 @@
 
 [中文](ROADMAP.zh.md) | [English](ROADMAP.en.md) | [Русский](ROADMAP.ru.md) | [日本語](ROADMAP.ja.md)
 
-[メインガイド](../README.ja.md)
+[ドキュメント一覧へ戻る](README.ja.md) · [メイン README](../README.ja.md)
 
-## 主プログラム
+## 主ブランチの重点領域
 
-主プログラムはリソース変換、GTK4/libadwaita GUI、事前展開なしの閲覧とプレビューを提供します。
-今後は形式の互換性、各 OS での使いやすさ、編集ツール用の共通 API を改善します。
-現在の操作方法はメインガイドを参照してください。
+LiarsoftTool 本体はリソース変換、GTK4/libadwaita GUI、事前展開なしのリソース閲覧・プレビューを提供します（使い方は[メイン README](../README.ja.md)参照）。今後の重点は次のとおりです。
 
-[RScript Runtime](../runtime/README.ja.md) は主ブランチで管理する実験的な Windows ローダーと任意 DLL です。
-非梱包素材の優先読込と UTF-8 に対応します。既定ではビルドせず、利用前にガイドを参照してください。
+- さまざまな CodeX RScript エンジン変種に対する形式互換性と境界検証の拡充
+- クロスプラットフォーム利用体験の改善
+- 外部エディターや周辺ツール向けの機械可読な公開インターフェースの整備（[TSC 検査・ドキュメント API](TSC_DIAGNOSTICS.ja.md) など）
 
-## 実験ブランチ
+## 実験的コンポーネントとブランチ
 
-| ブランチ | 内容 |
-| --- | --- |
-| `codex/tsc-vscode` | [VS Code 拡張と TSC グラフィカル編集](https://github.com/Love-in-idleness/LiarsoftTool/blob/codex/tsc-vscode/tsc-vscode/README.ja.md)：ハイライト、検査、コンパイル、物語編集。SevenBridge と Forest のプロファイル |
+| コンポーネント / ブランチ | 配置 | 内容 |
+| --- | --- | --- |
+| [RScript Runtime](../runtime/README.ja.md) | 主ブランチ（既定で非ビルド） | 非梱包素材の優先読込と UTF-8 対応を行う Windows ローダーおよび任意 DLL |
+| [EXE 編集](EXE_EDITOR.ja.md) | 主ブランチ（既定で無効） | 検証済み PE32/x86 ゲームのフォント文字セット・埋め込み文字列・禁則編集 |
+| `codex/tsc-vscode` | 実験ブランチ | [VS Code 拡張とビジュアル TSC 編集](https://github.com/Love-in-idleness/LiarsoftTool/blob/codex/tsc-vscode/tsc-vscode/README.ja.md)：構文強調、検査、コンパイル、シナリオ編集（SevenBridge / Forest 構成対応） |
 
-主プログラムへは未統合で、主ブランチの全機能や形式更新と同時には進まない場合があります。
-対象ブランチのガイドを読み、対象ゲームで確認してください。
+実験ブランチは本体へ未統合であり、主ブランチの全機能・全形式との同期は保証されません。利用前に該当ブランチの文書を読み、対象ゲームでの実機確認を行ってください。
 
-## 長期目標
+## 対象範囲の境界と長期目標
 
-意味に基づく TSC 創作とリソース管理を改善します。エンジンの完全再現や全作品共通のゲーム実行器は現在の編集機能ではありません。
-
-通常の Ren'Py を生成する `--pure-renpy` は独立した
-[rscript2renpy の計画](https://github.com/Love-in-idleness/rscript2renpy/blob/main/docs/ROADMAP.ja.md)で管理し、未実装です。
+- セマンティクスに基づく TSC 作成およびリソース管理を継続的に強化します。
+- 完全なエンジンエミュレーションや汎用ゲームランナーは LiarsoftTool の対象範囲外です。
+- ネイティブ Ren'Py 生成バックエンド（`--pure-renpy`）は独立した [rscript2renpy ロードマップ](https://github.com/Love-in-idleness/rscript2renpy/blob/main/docs/ROADMAP.ja.md)で管理されており、未実装です。

@@ -2,25 +2,21 @@
 
 [中文](GSC_OPCODE_REFERENCE.zh.md) | [English](GSC_OPCODE_REFERENCE.en.md) | [Русский](GSC_OPCODE_REFERENCE.ru.md) | [日本語](GSC_OPCODE_REFERENCE.ja.md)
 
-Use this page to look up generated TSC commands and their opcode numbers.
-To translate dialogue, edit quoted text; keep generated labels and metadata.
-Run `liarsofttool -h` for export and compilation commands.
+[Back to documentation index](README.en.md) · [TSC diagnostics and inspection API](TSC_DIAGNOSTICS.en.md)
+
+Reference for generated TSC commands and their opcode numbers. To translate dialogue, edit quoted text only and preserve generated labels and metadata lines; run `liarsofttool -h` for export and compilation flags.
 
 ## Reading the tables
 
-- **Named**: a command with an identified name and operand layout.
-- **Special syntax**: jumps, VM operations and other generated forms.
-- **Unknown semantics**: a known operand layout, but an unconfirmed name;
-  emitted as `*opcode`. Do not guess a replacement.
-- Unrecognized instruction layouts cannot be exported as editable commands.
+| Status | Meaning |
+| --- | --- |
+| **Named** | Confirmed command name and operand layout |
+| **Special syntax** | Dedicated generated forms for jumps, text, data blocks, and VM operations |
+| **Unknown semantics** | Known operand layout with an unconfirmed name; emitted as `*opcode` — do not guess a replacement |
 
-Operand signatures use `E` for expressions, `D` for unsigned 32-bit values,
-`H` for unsigned 16-bit values and `S` for signed 16-bit values.
-Some operands are quoted strings. Follow the layout recorded in the TSC,
-since signatures vary by engine generation.
-
-The implementation is in `src/gsc_decompiler.cpp`. These tables are a reference,
-not a promise that every engine uses every command.
+- Unrecognized instruction layouts are not exported as editable commands (falling back to whole-file `;@gsc-raw-v1` preservation).
+- Operand signatures: `E` expression, `D` unsigned 32-bit integer, `H` unsigned 16-bit integer, `S` signed 16-bit integer; some operands are quoted strings. Layouts vary by engine generation, so follow the exported TSC.
+- Implemented in [src/gsc_decompiler.cpp](../src/gsc_decompiler.cpp); this reference does not imply every engine supports every command.
 
 ## Ordinary Opcodes
 
@@ -167,9 +163,9 @@ not a promise that every engine uses every command.
 
 ## Opcodes with Unknown Semantics
 
-| Opcode | Known signature | Seen in the ten sample sets | Current handling |
-|---:|---|---:|---|
-| `0x0054` | `E D` | 0 | Keep the structure and emit the numeric opcode; wait for EXE or official material to confirm the command's meaning |
+| Opcode | Known signature | Current handling |
+|---:|---|---|
+| `0x0054` | `E D` | Preserve structure and emit the numeric opcode until compiler or runtime evidence confirms the command |
 
 `0x0054` is "known structure, unknown name" rather than a parse failure. Do not
 guess a command name without compiler or runtime evidence.

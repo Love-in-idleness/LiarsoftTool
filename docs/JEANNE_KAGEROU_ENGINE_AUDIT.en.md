@@ -2,11 +2,10 @@
 
 [中文](JEANNE_KAGEROU_ENGINE_AUDIT.zh.md) | [English](JEANNE_KAGEROU_ENGINE_AUDIT.en.md) | [Русский](JEANNE_KAGEROU_ENGINE_AUDIT.ru.md) | [日本語](JEANNE_KAGEROU_ENGINE_AUDIT.ja.md)
 
-This developer reference describes file formats and the identified native samples. EXE editing is an explicitly enabled [experimental feature](EXE_EDITOR.en.md); the editor reports the supported operations.
+[Back to documentation index](README.en.md) · [Main README](../README.en.md)
 
-[Documentation](README.en.md) · [User guide](../README.en.md)
-
-Static evidence for fonts, LWG names and media. Originals were neither run nor rewritten.
+> [!NOTE]
+> Static-analysis record for fonts, LWG names, and media paths (originals were neither executed nor modified); conclusions apply only to the listed builds. EXE editing is an explicitly enabled [experimental feature](EXE_EDITOR.en.md); the editor reports supported operations.
 
 ## Files
 

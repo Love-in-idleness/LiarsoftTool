@@ -2,51 +2,72 @@
 
 [中文](EXE_EDITOR.zh.md) | [English](EXE_EDITOR.en.md) | [Русский](EXE_EDITOR.ru.md) | [日本語](EXE_EDITOR.ja.md)
 
-Edit font charsets, embedded text and line-break rules in recognized CodeX RScript PE32/x86 games. The feature is off by default and saves a separate EXE.
+[Back to documentation index](README.en.md) · [Main README](../README.en.md)
 
-## Use
+Edits font charsets, embedded strings, and line-break rules in recognized CodeX RScript PE32/x86 game executables. Disabled by default; always writes a separate output EXE and never modifies the source file.
 
-Enable **EXE editor (experimental)** in Settings under Experimental features and open the **EXE editor** page.
+## Enabling and workflow
 
-1. Open an EXE and confirm its text source encoding. Reinspect with an explicit encoding if the text is garbled or uncertain. A `gbk` filename or font charset does not prove that the embedded text was converted.
-2. Select the target encoding. Edit identified window titles, control prompts, error messages and scene captions. Originals remain visible; entries with unverified references are read-only.
-3. Select **Use target encoding default configuration** to fill line-break rules, recognized stock prompt translations and standard font names. Manually edited translations remain intact. Translate game-specific titles and scene names yourself.
-4. Review the rules, optionally edit the sets or load JSON, then choose **Save as**. The output cannot be the input or a hard-link/symbolic-link alias.
+### Graphical interface (GUI)
 
-Switching files, closing the window or disabling the feature offers save, discard and cancel. Inspection and generation run in the background; cancellation discards stale results. If saving already finished, the interface says so.
+Enable **EXE editor (experimental)** under **Settings → Experimental features** to unlock the dedicated **EXE editor** page:
 
-The CLI supports inspection without writes, editing by text ID and default configuration. Options and examples are in `liarsofttool -h`. Ordinary resource conversion and recursion do not edit EXEs.
+1. **Open and verify source encoding**: Open an EXE and verify its original text encoding. If text is garbled or cannot be confirmed automatically, choose the original encoding explicitly and re-inspect; neither `gbk` in a filename nor the font charset proves embedded strings were transcoded.
+2. **Choose target encoding and edit text**: Window titles, control prompts, error messages, and recognized scene captions appear side by side as original vs. translated text. Entries whose references cannot be verified stay read-only.
+3. **Optional target-encoding defaults**: Click **Use target-encoding defaults** to populate line-break rules, standard translations for recognized stock prompts, and standard font names. Manually edited translations are preserved; game-specific titles and scene names still require manual translation.
+4. **Review line-break rules and save**: Edit rule characters directly or import a JSON file, then click **Save As** to write a new EXE. Output cannot target the input file or any hard-link/symlink alias of it.
 
-## Encoding and defaults
+- Switching files, closing the window, or disabling the experimental switch with unsaved edits prompts to save, discard, or cancel.
+- Analysis and generation run in the background; cancelling discards stale results, and if saving already completed before cancel took effect, the UI reports that explicitly.
 
-EXE targets are CP932, GBK, CP950, CP949 and CP1250–CP1258. Font charset, text source encoding and Windows system locale are separate settings. A matching ANSI code page and fonts are still required.
+### Command line (CLI)
 
-| Target encoding | Default stock prompt language |
+The CLI supports read-only inspection, editing strings by entry ID, and applying target-encoding defaults; run `liarsofttool -h` for flags and examples. Regular resource conversion and recursive directory modes ignore EXE files.
+
+## Supported encodings and defaults
+
+- **Target encodings**: `CP932`, `GBK`, `CP950`, `CP949`, `CP1250`–`CP1258`.
+- **Encoding boundaries**: `UTF-8` is not offered as a resource encoding, and the EXE editor does not accept `GB18030` (TSC, JSON, UI, paths, and the Unicode runtime retain UTF-8). Complex text shaping (such as Arabic) is not implemented.
+- **System locale note**: Font charset, source text encoding, and the Windows system locale are independent; displaying the text at runtime still requires a matching ANSI code page and font.
+
+| Target encoding | Default language for stock prompts |
 | --- | --- |
-| CP932 | Japanese |
-| GBK | Simplified Chinese |
-| CP950 | Traditional Chinese |
-| CP949 | Korean |
-| CP1251 | Russian |
-| Other CP125x | English |
+| `CP932` | Japanese |
+| `GBK` | Simplified Chinese |
+| `CP950` | Traditional Chinese |
+| `CP949` | Korean |
+| `CP1251` | Russian |
+| Other `CP125x` | English |
 
-Defaults match known original stock text or its standard translations. They do not replace game-specific or custom text. Encoding changes transcode identified text; translate characters unavailable in the target encoding before saving.
+- Defaults only match known stock strings or their standard translations; game-specific strings and custom edits are left untouched.
+- Recognized strings are transcoded; characters unrepresentable in the target encoding must be translated first.
 
-UTF-8 is not a resource encoding option; EXE editing also rejects GB18030. TSC, JSON, the UI and paths retain UTF-8, and the Unicode runtime DLL remains available. Complex layout such as Arabic shaping is not implemented.
+### Line-break rule JSON
 
-Rule JSON follows the [runtime format](../runtime/kinsoku.json): `version` is `1`, with character sets in `no_line_start` and `no_line_end`. Sets must not overlap or contain NUL or unencodable characters. Rule count is not limited by the original table.
+Rule files use the [runtime format](../runtime/kinsoku.json) (`version: 1` with `no_line_start` and `no_line_end` character sets):
 
-## Text coverage and limits
+- The two sets must be disjoint and must not contain `NUL` or characters unrepresentable in the target encoding.
+- Rule counts are not limited by the original EXE's built-in table capacity.
 
-- Confirmation prompts with verified references support long translations by relocation. Game windows are not redesigned; check wrapping in the game.
-- APINI titles, scene tables and other fixed fields show their byte capacity. Oversized translations fail without truncation. External `RsInit.cfg` or `RsInit.dll` may override the embedded title.
-- Other code-referenced text uses a safe byte capacity. Keep format placeholders intact. Resource keys, file paths and control tokens are not ordinary translation entries.
-- Image-based menus need translated image assets. General Windows-resource editing, unpacking protected files, signed EXEs and unrecognized code layouts are unsupported.
+## Editable scope and safety limits
 
-Generated EXEs can be reopened for further editing. Inspection does not start games or load their DLLs. Saving rechecks the source and preserves an existing output on failure.
+| Category | Rules and limits |
+| --- | --- |
+| Verified confirmation prompts | Supports translations longer than the original by relocating strings and updating references; game dialogs do not auto-reflow, so verify line breaks in-game |
+| APINI window title, scene table, fixed fields | Displays available byte limits; oversized text fails with an error instead of truncating. External `RsInit.cfg` or `RsInit.dll` may override embedded titles |
+| Other code-referenced strings | Edited within verified safe capacity; format placeholders must be preserved. Resource keys, file paths, and control strings are not treated as translatable text |
+| Image menus and out-of-scope items | Image-based menus belong to image assets; generic Windows resource editing, unpacking obfuscated/packed EXEs, signed binaries, and unsupported code layouts are out of scope |
 
-## Inspected native samples
+- Generated EXEs can be reopened for further editing.
+- Analysis never executes the game or loads target DLLs; the source file is re-verified before writing, and failed saves leave any existing output untouched.
 
-Static checks include SevenBridge's `SBridge.gbk.exe` (SHA-256 `ca0b635abe9861652182df0ed2ccc6854b580b1c8b41aa8ccf4368390944b74d`) and Kagerou's `kagerou.exe` (`f02998fae350945f4de4dc7eab47997e1e2d9b8aa43d49740a80aad893dcde9b`). Neither has standard menu/string resources; menu images need separate translation. The former has GBK font settings but CP932 stock text. The latter contains an APINI title and twelve scene captions.
+## Statically verified samples and boundaries
 
-Recognition uses PE structures, instructions and data layouts, not game names or fixed addresses. Tests and static checks do not establish complete localization or replace native Windows and full gameplay acceptance.
+Recognition relies on PE structures, x86 instructions, and data layouts rather than game names or hardcoded addresses. Statically verified samples include:
+
+| Sample | SHA-256 | Notes |
+| --- | --- | --- |
+| SevenBridge `SBridge.gbk.exe` | `ca0b635abe9861652182df0ed2ccc6854b580b1c8b41aa8ccf4368390944b74d` | No standard menu/string resources; font charset is GBK, while embedded stock prompts remain CP932 |
+| Kagerou `kagerou.exe` | `f02998fae350945f4de4dc7eab47997e1e2d9b8aa43d49740a80aad893dcde9b` | No standard menu/string resources; contains an APINI title and 12 scene captions |
+
+Both samples use images for menus, which must be translated separately. Automated tests and static checks do not constitute complete localization or replace real playthrough testing on native Windows.
